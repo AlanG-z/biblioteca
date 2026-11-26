@@ -1,7 +1,7 @@
 <section class="panel contenedor">
     <div class="cabecera">
         <h1 class="titulo-seccion">Administración</h1>
-        <p class="subtitulo-seccion">Gestioná los libros del catálogo y su disponibilidad.</p>
+        <p class="subtitulo-seccion">Gestioná los libros del catálogo, los préstamos y las multas de los usuarios.</p>
     </div>
 
     <div class="accesos">
@@ -12,10 +12,16 @@
             <span class="flecha">→</span>
         </a>
 
-        <a class="card acceso" href="/admin/libros/nuevo">
-            <span class="icono">➕</span>
-            <strong>Agregar libro</strong>
-            <small>Cargá un título nuevo con sus ejemplares</small>
+        <a class="card acceso" href="/admin/prestamos">
+            <span class="icono">📋</span>
+            <strong>Préstamos</strong>
+            <small>Seguí los préstamos y registrá devoluciones</small>
+            <span class="flecha">→</span>
+        </a>
+        <a class="card acceso" href="/admin/multas">
+            <span class="icono">🧾</span>
+            <strong>Multas</strong>
+            <small>Revisá las multas y registrá los pagos</small>
             <span class="flecha">→</span>
         </a>
     </div>

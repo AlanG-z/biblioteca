@@ -39,7 +39,7 @@
 
     const isbnLimpio = campos.isbn.replace(/[\s-]/g, '');
     if (isbnLimpio && !/^(\d{9}[\dXx]|\d{13})$/.test(isbnLimpio)) {
-      e.isbn = 'El ISBN debe tener 10 o 13 dígitos';
+      e.isbn = 'El ISBN debe tener 10 o 13 dígitos y deben ser números';
     }
 
     if (!Number.isInteger(campos.ejemplares) || campos.ejemplares < 1) {

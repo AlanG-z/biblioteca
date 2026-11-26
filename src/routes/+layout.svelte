@@ -45,6 +45,8 @@
             <li><a href="/admin">Dashboard</a></li>
             <li><a href="/admin/libros">Libros</a></li>
             <li><a href="/admin/libros/nuevo">Agregar libro</a></li>
+            <li><a href="/admin/prestamos">Préstamos</a></li>
+            <li><a href="/admin/multas">Multas</a></li>
           </ul>
         </div>
       {/if}

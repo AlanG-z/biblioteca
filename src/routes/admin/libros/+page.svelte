@@ -73,6 +73,7 @@
 </svelte:head>
 
 <section class="pagina contenedor">
+<a href="/admin" class="volver">← Volver a la administración</a>
   <div class="encabezado">
     <div>
       <h1 class="titulo-seccion">Libros</h1>
