@@ -11,7 +11,7 @@
   let cargando = $state(true);
   let actualizando = $state(false);
   let error = $state('');
-  /** @type {{ tipo: 'ok' | 'error', texto: string } | null} */
+  /** @type {{ tipo: 'ok' | 'aviso' | 'error', texto: string } | null} */
   let mensaje = $state(null);
   /** @type {number | null} */
   let procesandoId = $state(null);
@@ -45,6 +45,10 @@
   let activos = $derived(prestamos.filter((p) => p.estado === 'activo').length);
   let atrasados = $derived(prestamos.filter((p) => p.estado === 'atrasado').length);
   let devueltos = $derived(prestamos.filter((p) => p.estado === 'devuelto').length);
+  let conInteres = $derived(
+    prestamos.filter((p) => p.fechaReal === null && p.diasAtraso > 0)
+  );
+  let totalInteres = $derived(conInteres.reduce((suma, prestamo) => suma + prestamo.interes, 0));
 
   /**
    * @param {import('#lib/api/prestamos.js').Prestamo} prestamo
@@ -92,11 +96,15 @@
     const acepto = await confirmar({
       titulo: 'Registrar devolución',
       mensaje:
-        prestamo.estado === 'atrasado'
+        prestamo.diasAtraso > 0
           ? `¿Registrar la devolución de "${titulo}"? Tiene ${prestamo.diasAtraso} ${
               prestamo.diasAtraso === 1 ? 'día' : 'días'
-            } de atraso, así que se va a generar una multa automáticamente.`
-          : `¿Registrar la devolución de "${titulo}" a nombre de ${prestamo.usuarioNombre}?`,
+            } de atraso. El total a cobrar es ${formatearMonto(
+              prestamo.total
+            )}: ${formatearMonto(prestamo.precioBase)} del préstamo más ${formatearMonto(
+              prestamo.interes
+            )} de interés.`
+          : `¿Registrar la devolución de "${titulo}" a nombre de ${prestamo.usuarioNombre}? El total a cobrar es ${formatearMonto(prestamo.total)}.`,
       textoOk: 'Registrar devolución'
     });
 
@@ -114,9 +122,11 @@
       mensaje = {
         tipo: 'ok',
         texto:
-          `Se registró la devolución de "${titulo}".` +
-          (prestamo.estado === 'atrasado'
-            ? ' La multa generada ya aparece en el apartado Multas.'
+          `Se registró la devolución de "${titulo}". Total a cobrar: ${formatearMonto(
+            prestamo.total
+          )}.` +
+          (prestamo.interes > 0
+            ? ` Incluye ${formatearMonto(prestamo.interes)} de interés por atraso.`
             : '')
       };
 
@@ -164,6 +174,10 @@
     <div class="card resumen-item neutro">
       <span class="resumen-num">{devueltos}</span>
       <span class="resumen-etiqueta">Devueltos</span>
+    </div>
+    <div class="card resumen-item advertencia">
+      <span class="resumen-num">{formatearMonto(totalInteres)}</span>
+      <span class="resumen-etiqueta">Interés acumulado</span>
     </div>
   </div>
 
@@ -232,8 +246,9 @@
             <th>Prestado</th>
             <th>Vence</th>
             <th>Devuelto</th>
-            <th>Estado</th>
-            <th>Multa</th>
+  
+            <th>Interés</th>
+            <th>Total</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -250,19 +265,25 @@
                 {formatearFecha(prestamo.fechaPrevista)}
               </td>
               <td class="fecha">{formatearFecha(prestamo.fechaReal)}</td>
+              <!--
               <td>
                 <EstadoBadge estado={prestamo.estado} porVencer={porVencer(prestamo)} />
-              </td>
+                <div class="fecha">{formatearFecha(prestamo.fechaReal)}</div>
+              </td>-->
               <td>
-                {#if prestamo.multa}
-                  <span class="multa" class:pagada={prestamo.multa.pagada}>
-                    {formatearMonto(prestamo.multa.monto)}
-                    <small>{prestamo.multa.pagada ? 'Pagada' : 'Pendiente'}</small>
+                {#if prestamo.interes > 0}
+                  <span class="interes">
+                    {formatearMonto(prestamo.interes)}
+                    <small>
+                      {prestamo.diasAtraso} {prestamo.diasAtraso === 1 ? 'día' : 'días'}
+                      {prestamo.fechaReal === null ? 'en curso' : 'de atraso'}
+                    </small>
                   </span>
                 {:else}
                   <span class="sin-dato">—</span>
                 {/if}
               </td>
+              <td class="total">{formatearMonto(prestamo.total)}</td>
               <td class="acciones">
                 {#if prestamo.fechaReal === null}
                   <button
@@ -313,7 +334,7 @@
 
   @media (min-width: 640px) {
     .resumen {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
@@ -335,6 +356,10 @@
 
   .resumen-item.neutro {
     border-left-color: var(--color-primario);
+  }
+
+  .resumen-item.advertencia {
+    border-left-color: var(--color-advertencia);
   }
 
   .resumen-num {
@@ -564,7 +589,7 @@
     font-weight: 600;
   }
 
-  .multa {
+  .interes {
     display: inline-flex;
     flex-direction: column;
     gap: 0.1rem;
@@ -578,7 +603,7 @@
     white-space: nowrap;
   }
 
-  .multa small {
+  .interes small {
     font-size: 0.7rem;
     font-weight: 600;
     opacity: 0.85;
@@ -586,10 +611,11 @@
     letter-spacing: 0.04em;
   }
 
-  .multa.pagada {
-    border-color: var(--color-exito-borde);
-    background: var(--color-exito-suave);
-    color: var(--color-exito-texto);
+  .total {
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-titulos);
   }
 
   .sin-dato {

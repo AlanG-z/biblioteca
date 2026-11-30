@@ -1,56 +1,63 @@
 <script>
   import { onMount } from 'svelte';
 
-  import { getMultas, pagarMulta } from '#lib/api/multas.js';
-  import { confirmar } from '#lib/stores/confirmacion.svelte.js';
+  import { getPrestamos } from '#lib/api/prestamos.js';
   import { formatearFecha, formatearMonto } from '#lib/utils/formato.js';
+  import { INTERES_POR_DIA } from '#lib/utils/costos.js';
+  import EstadoBadge from '#lib/components/prestamos/EstadoBadge.svelte';
 
-  /** @type {import('#lib/api/multas.js').Multa[]} */
-  let multas = $state([]);
+  /** @type {import('#lib/api/prestamos.js').Prestamo[]} */
+  let prestamos = $state([]);
   let cargando = $state(true);
   let actualizando = $state(false);
   let error = $state('');
-  /** @type {{ tipo: 'ok' | 'error', texto: string } | null} */
-  let mensaje = $state(null);
-  /** @type {number | null} */
-  let procesandoId = $state(null);
 
   let busqueda = $state('');
-  let filtro = $state('todas');
+  let filtro = $state('todos');
 
   /** @type {{ valor: string, etiqueta: string }[]} */
   const filtros = [
-    { valor: 'todas', etiqueta: 'Todas' },
-    { valor: 'pendientes', etiqueta: 'Pendientes' },
-    { valor: 'pagadas', etiqueta: 'Pagadas' }
+    { valor: 'todos', etiqueta: 'Todos' },
+    { valor: 'en-curso', etiqueta: 'En curso' },
+    { valor: 'devueltos', etiqueta: 'Devueltos' }
   ];
 
-  let pendientes = $derived(multas.filter((multa) => !multa.pagada));
-  let pagadas = $derived(multas.filter((multa) => multa.pagada));
-  let totalPendiente = $derived(pendientes.reduce((suma, multa) => suma + multa.monto, 0));
-  let totalCobrado = $derived(pagadas.reduce((suma, multa) => suma + multa.monto, 0));
+  let conInteres = $derived(prestamos.filter((prestamo) => prestamo.diasAtraso > 0));
+  let enCurso = $derived(conInteres.filter((prestamo) => prestamo.fechaReal === null));
+  let devueltos = $derived(conInteres.filter((prestamo) => prestamo.fechaReal !== null));
+
+  let totalInteres = $derived(
+    conInteres.reduce((suma, prestamo) => suma + prestamo.interes, 0)
+  );
+  let totalInteresEnCurso = $derived(
+    enCurso.reduce((suma, prestamo) => suma + prestamo.interes, 0)
+  );
+  let totalInteresDevuelto = $derived(
+    devueltos.reduce((suma, prestamo) => suma + prestamo.interes, 0)
+  );
+  let totalACobrar = $derived(conInteres.reduce((suma, prestamo) => suma + prestamo.total, 0));
 
   let visibles = $derived.by(() => {
     const texto = busqueda.trim().toLowerCase();
 
-    return multas.filter((multa) => {
-      if (filtro === 'pendientes' && multa.pagada) return false;
-      if (filtro === 'pagadas' && !multa.pagada) return false;
+    return conInteres.filter((prestamo) => {
+      if (filtro === 'en-curso' && prestamo.fechaReal !== null) return false;
+      if (filtro === 'devueltos' && prestamo.fechaReal === null) return false;
       if (!texto) return true;
 
       return (
-        multa.usuarioNombre.toLowerCase().includes(texto) ||
-        (multa.libro?.titulo ?? '').toLowerCase().includes(texto) ||
-        (multa.libro?.autor ?? '').toLowerCase().includes(texto)
+        prestamo.usuarioNombre.toLowerCase().includes(texto) ||
+        (prestamo.libro?.titulo ?? '').toLowerCase().includes(texto) ||
+        (prestamo.libro?.autor ?? '').toLowerCase().includes(texto)
       );
     });
   });
 
   /** @param {string} valor */
   function contar(valor) {
-    if (valor === 'pendientes') return pendientes.length;
-    if (valor === 'pagadas') return pagadas.length;
-    return multas.length;
+    if (valor === 'en-curso') return enCurso.length;
+    if (valor === 'devueltos') return devueltos.length;
+    return conInteres.length;
   }
 
   /** @param {boolean} [silencioso] */
@@ -60,10 +67,10 @@
     error = '';
 
     try {
-      multas = await getMultas();
+      prestamos = await getPrestamos();
     } catch (e) {
       error =
-        'No se pudieron cargar las multas. ' + (e instanceof Error ? e.message : String(e));
+        'No se pudieron cargar los intereses. ' + (e instanceof Error ? e.message : String(e));
     } finally {
       cargando = false;
       actualizando = false;
@@ -74,47 +81,14 @@
     cargar();
   });
 
-  /** @param {import('#lib/api/multas.js').Multa} multa */
-  async function pagar(multa) {
-    mensaje = null;
-    const titulo = multa.libro?.titulo ?? 'este libro';
-
-    const acepto = await confirmar({
-      titulo: 'Registrar pago',
-      mensaje: `¿Confirmás el pago de ${formatearMonto(multa.monto)} de la multa por "${titulo}" a nombre de ${multa.usuarioNombre}? Una vez registrado no se puede deshacer.`,
-      textoOk: 'Registrar pago'
-    });
-
-    if (!acepto) return;
-
-    procesandoId = multa.id;
-    try {
-      const { error: err } = await pagarMulta(multa.id);
-
-      if (err) {
-        mensaje = { tipo: 'error', texto: err };
-        return;
-      }
-
-      mensaje = {
-        tipo: 'ok',
-        texto: `Se registró el pago de ${formatearMonto(multa.monto)} por "${titulo}".`
-      };
-
-      await cargar(true);
-    } finally {
-      procesandoId = null;
-    }
-  }
-
   function limpiarFiltros() {
     busqueda = '';
-    filtro = 'todas';
+    filtro = 'todos';
   }
 </script>
 
 <svelte:head>
-  <title>Multas · Admin · Biblioteca</title>
+  <title>Intereses · Admin · Biblioteca</title>
 </svelte:head>
 
 <section class="pagina contenedor">
@@ -122,29 +96,29 @@
 
   <div class="encabezado">
     <div>
-      <h1 class="titulo-seccion">Multas</h1>
+      <h1 class="titulo-seccion">Intereses</h1>
       <p class="subtitulo-seccion">
-        Revisá las multas por devoluciones tardías y registrá los pagos.
+        Interés acumulado por devoluciones atrasadas: {formatearMonto(INTERES_POR_DIA)} por día.
       </p>
     </div>
   </div>
 
   <div class="resumen">
-    <div class="card resumen-item error">
-      <span class="resumen-num">{pendientes.length}</span>
-      <span class="resumen-etiqueta">Pendientes</span>
+    <div class="card resumen-item advertencia">
+      <span class="resumen-num">{enCurso.length}</span>
+      <span class="resumen-etiqueta">En curso</span>
     </div>
     <div class="card resumen-item error">
-      <span class="resumen-num">{formatearMonto(totalPendiente)}</span>
-      <span class="resumen-etiqueta">Por cobrar</span>
+      <span class="resumen-num">{formatearMonto(totalInteresEnCurso)}</span>
+      <span class="resumen-etiqueta">Interés en curso</span>
     </div>
     <div class="card resumen-item exito">
-      <span class="resumen-num">{pagadas.length}</span>
-      <span class="resumen-etiqueta">Pagadas</span>
+      <span class="resumen-num">{formatearMonto(totalInteresDevuelto)}</span>
+      <span class="resumen-etiqueta">Interés ya devengado</span>
     </div>
-    <div class="card resumen-item exito">
-      <span class="resumen-num">{formatearMonto(totalCobrado)}</span>
-      <span class="resumen-etiqueta">Cobrado</span>
+    <div class="card resumen-item neutro">
+      <span class="resumen-num">{formatearMonto(totalACobrar)}</span>
+      <span class="resumen-etiqueta">Total de préstamos</span>
     </div>
   </div>
 
@@ -154,12 +128,12 @@
       <input
         type="search"
         placeholder="Buscar por usuario, título o autor..."
-        aria-label="Buscar multas"
+        aria-label="Buscar intereses"
         bind:value={busqueda}
       />
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Filtrar multas">
+    <div class="tabs" role="tablist" aria-label="Filtrar intereses">
       {#each filtros as f (f.valor)}
         <button
           type="button"
@@ -175,35 +149,32 @@
     </div>
   </div>
 
-  {#if mensaje}
-    <p class="mensaje {mensaje.tipo}" role={mensaje.tipo === 'error' ? 'alert' : 'status'}>
-      {mensaje.texto}
-    </p>
-  {/if}
-
   {#if error}
     <p class="estado error" role="alert">{error}</p>
   {:else if cargando}
-    <p class="estado"><span class="spinner" aria-hidden="true"></span> Cargando multas...</p>
-  {:else if multas.length === 0}
+    <p class="estado"><span class="spinner" aria-hidden="true"></span> Cargando intereses...</p>
+  {:else if conInteres.length === 0}
     <div class="estado-vacio">
       <span class="vacio-icono" aria-hidden="true">🧾</span>
       <p>
-        No hay multas registradas. Se generan automáticamente cuando un libro se devuelve después
-        de la fecha prevista.
+        No hay intereses acumulados. Se generan cuando un libro se devuelve después de la fecha
+        prevista o mientras sigue sin devolverse.
       </p>
       <a class="btn btn-acento" href="/admin/prestamos">Ir a préstamos</a>
     </div>
   {:else if visibles.length === 0}
     <div class="estado-vacio">
       <span class="vacio-icono" aria-hidden="true">🔎</span>
-      <p>No hay multas que coincidan con la búsqueda o el filtro elegido.</p>
+      <p>No hay intereses que coincidan con la búsqueda o el filtro elegido.</p>
       <button type="button" class="btn btn-secundario" onclick={limpiarFiltros}>
         Limpiar filtros
       </button>
     </div>
   {:else}
-    <p class="conteo">{visibles.length} {visibles.length === 1 ? 'multa' : 'multas'}</p>
+    <p class="conteo">
+      {visibles.length} {visibles.length === 1 ? 'préstamo con interés' : 'préstamos con interés'} ·
+      Total acumulado: {formatearMonto(totalInteres)}
+    </p>
 
     <div class="tabla-contenedor card" class:actualizando>
       <table>
@@ -211,47 +182,31 @@
           <tr>
             <th>Usuario</th>
             <th>Libro</th>
-            <th>Préstamo</th>
+            <th>Vence</th>
+            <th>Devuelto</th>
             <th>Días de atraso</th>
-            <th>Monto</th>
+            <th>Interés</th>
+            <th>Total</th>
             <th>Estado</th>
-            <th>Fecha de pago</th>
-            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {#each visibles as multa (multa.id)}
+          {#each visibles as prestamo (prestamo.id)}
             <tr>
-              <td class="usuario">{multa.usuarioNombre}</td>
+              <td class="usuario">{prestamo.usuarioNombre}</td>
               <td class="libro">
-                <span class="titulo">{multa.libro?.titulo ?? 'Libro eliminado'}</span>
-                <span class="autor">{multa.libro?.autor ?? '—'}</span>
+                <span class="titulo">{prestamo.libro?.titulo ?? 'Libro eliminado'}</span>
+                <span class="autor">{prestamo.libro?.autor ?? '—'}</span>
               </td>
-              <td class="prestamo">
-                <span>Prestado {formatearFecha(multa.fechaPrestamo)}</span>
-                <small>Vencía {formatearFecha(multa.fechaPrevista)}</small>
+              <td class="fecha">{formatearFecha(prestamo.fechaPrevista)}</td>
+              <td class="fecha">{formatearFecha(prestamo.fechaReal)}</td>
+              <td class="num">
+                {prestamo.diasAtraso} {prestamo.diasAtraso === 1 ? 'día' : 'días'}
               </td>
-              <td class="num">{multa.diasAtraso} {multa.diasAtraso === 1 ? 'día' : 'días'}</td>
-              <td class="monto" class:pagada={multa.pagada}>{formatearMonto(multa.monto)}</td>
+              <td class="interes">{formatearMonto(prestamo.interes)}</td>
+              <td class="total">{formatearMonto(prestamo.total)}</td>
               <td>
-                <span class="estado-multa" class:pagada={multa.pagada}>
-                  {multa.pagada ? 'Pagada' : 'Pendiente'}
-                </span>
-              </td>
-              <td class="fecha">{multa.pagada ? formatearFecha(multa.fechaPago) : '—'}</td>
-              <td class="acciones">
-                {#if multa.pagada}
-                  <span class="sin-dato">—</span>
-                {:else}
-                  <button
-                    type="button"
-                    class="btn btn-primario btn-chico"
-                    disabled={procesandoId === multa.id}
-                    onclick={() => pagar(multa)}
-                  >
-                    {procesandoId === multa.id ? 'Registrando...' : 'Registrar pago'}
-                  </button>
-                {/if}
+                <EstadoBadge estado={prestamo.estado} />
               </td>
             </tr>
           {/each}
@@ -301,12 +256,20 @@
     border-left: 4px solid var(--borde-fuerte);
   }
 
+  .resumen-item.advertencia {
+    border-left-color: var(--color-advertencia);
+  }
+
   .resumen-item.error {
     border-left-color: var(--color-error);
   }
 
   .resumen-item.exito {
     border-left-color: var(--color-exito);
+  }
+
+  .resumen-item.neutro {
+    border-left-color: var(--color-primario);
   }
 
   .resumen-num {
@@ -422,10 +385,6 @@
     background: rgb(255 255 255 / 0.22);
   }
 
-  .mensaje {
-    margin-bottom: 1.25rem;
-  }
-
   .estado .spinner {
     margin-right: 0.4rem;
     vertical-align: -0.15em;
@@ -525,72 +484,24 @@
     font-style: italic;
   }
 
-  .prestamo {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
+  .fecha,
+  .num {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
     color: var(--texto-suave);
   }
 
-  .prestamo small {
-    font-size: 0.75rem;
-    color: var(--texto-tenue);
-  }
-
-  .num,
-  .fecha {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    color: var(--texto-suave);
-  }
-
-  .monto {
+  .interes {
     font-weight: 700;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
     color: var(--color-error-texto);
   }
 
-  .monto.pagada {
-    color: var(--color-exito-texto);
-  }
-
-  .estado-multa {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 3px 10px;
-    border: 1px solid var(--color-error-borde);
-    border-radius: var(--radio-pill);
-    background: var(--color-error-suave);
-    color: var(--color-error-texto);
-    font-size: 0.8rem;
-    font-weight: 600;
+  .total {
+    font-weight: 700;
     white-space: nowrap;
-  }
-
-  .estado-multa::before {
-    content: '';
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.9;
-  }
-
-  .estado-multa.pagada {
-    border-color: var(--color-exito-borde);
-    background: var(--color-exito-suave);
-    color: var(--color-exito-texto);
-  }
-
-  .sin-dato {
-    color: var(--texto-tenue);
-  }
-
-  .acciones {
-    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-titulos);
   }
 </style>

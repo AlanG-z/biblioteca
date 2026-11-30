@@ -1,6 +1,8 @@
 <script>
   import { goto, invalidateAll } from '$app/navigation';
   import { pedirPrestamo, motivoBloqueoPrestamo } from '#lib/api/prestamos.js';
+  import { PRECIO_PRESTAMO, INTERES_POR_DIA } from '#lib/utils/costos.js';
+  import { formatearMonto } from '#lib/utils/formato.js';
   import { sesion } from '#lib/stores/sesion.svelte.js';
 
   let { data } = $props();
@@ -21,7 +23,7 @@
 
     enviando = true;
     try {
-      // multa impaga o libro atrasado: no puede pedir otro préstamo
+      // libro atrasado: no puede pedir otro préstamo
       const motivo = await motivoBloqueoPrestamo(usuarioId);
       if (motivo) {
         mensaje = {
@@ -74,7 +76,17 @@
         <dd>
           <strong>{libro.ejemplares}</strong> disponibles de {libro.ejemplaresTotal}
         </dd>
+        <dt>Precio del préstamo</dt>
+        <dd>{formatearMonto(PRECIO_PRESTAMO)} <span class="nota-precio">(se abona al devolverlo)</span></dd>
+        <dt>Interés por atraso</dt>
+        <dd>{formatearMonto(INTERES_POR_DIA)} por día</dd>
       </dl>
+
+      <p class="aviso-costos">
+        El préstamo cuesta {formatearMonto(PRECIO_PRESTAMO)} y se paga al devolver el libro dentro
+        del plazo acordado. Si pasa la fecha prevista se suman {formatearMonto(INTERES_POR_DIA)} por
+        cada día de atraso.
+      </p>
 
       {#if mensaje}
         <p class="mensaje {mensaje.tipo}" role="status">
@@ -189,6 +201,22 @@
 
   dd {
     margin: 0;
+  }
+
+  .nota-precio {
+    color: var(--texto-tenue);
+    font-size: 0.8rem;
+  }
+
+  .aviso-costos {
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 0.9rem;
+    border-left: 3px solid var(--color-advertencia);
+    border-radius: var(--radio-sm);
+    background: var(--color-advertencia-suave);
+    color: var(--color-advertencia-texto);
+    font-size: 0.875rem;
+    line-height: 1.55;
   }
 
   .mensaje {

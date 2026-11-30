@@ -1,16 +1,20 @@
 <script>
   import EstadoBadge from './EstadoBadge.svelte';
   import { formatearFecha, formatearMonto } from '#lib/utils/formato.js';
+  import { INTERES_POR_DIA } from '#lib/utils/costos.js';
 
   let { prestamo } = $props();
 
   let detalle = $derived.by(() => {
     if (prestamo.estado === 'devuelto') {
-      return `Devuelto el ${formatearFecha(prestamo.fechaReal)}`;
+      const base = `Devuelto el ${formatearFecha(prestamo.fechaReal)}`;
+      return prestamo.diasAtraso > 0
+        ? `${base} con ${prestamo.diasAtraso} ${prestamo.diasAtraso === 1 ? 'día' : 'días'} de atraso.`
+        : `${base}.`;
     }
     if (prestamo.estado === 'atrasado') {
       const dias = prestamo.diasAtraso;
-      return `${dias} ${dias === 1 ? 'día' : 'días'} de atraso. La multa se calcula al devolver el libro.`;
+      return `${dias} ${dias === 1 ? 'día' : 'días'} de atraso. El interés se suma por cada día.`;
     }
     if (prestamo.diasRestantes === 0) return 'Vence hoy';
     if (prestamo.diasRestantes === 1) return 'Vence mañana';
@@ -59,13 +63,30 @@
       {#if porVencer}<span aria-hidden="true">⏳</span> {/if}{detalle}
     </p>
 
-    {#if prestamo.multa}
-      <p class="multa" class:pagada={prestamo.multa.pagada}>
-        Multa: {formatearMonto(prestamo.multa.monto)}
-        ({prestamo.multa.diasAtraso} {prestamo.multa.diasAtraso === 1 ? 'día' : 'días'}) ·
-        {prestamo.multa.pagada ? 'Pagada' : 'Pendiente de pago'}
-      </p>
-    {/if}
+    <div class="costos" class:con-interes={prestamo.interes > 0}>
+      <div class="costo-linea">
+        <span>Precio del préstamo</span>
+        <strong>{formatearMonto(prestamo.precioBase)}</strong>
+      </div>
+
+      {#if prestamo.interes > 0}
+        <div class="costo-linea interes">
+          <span>
+            Interés por atraso
+            <small>
+              ({prestamo.diasAtraso} {prestamo.diasAtraso === 1 ? 'día' : 'días'} ×
+              {formatearMonto(INTERES_POR_DIA)})
+            </small>
+          </span>
+          <strong>{formatearMonto(prestamo.interes)}</strong>
+        </div>
+      {/if}
+
+      <div class="costo-linea total">
+        <span>{prestamo.estado === 'devuelto' ? 'Total abonado' : 'Total a pagar'}</span>
+        <strong>{formatearMonto(prestamo.total)}</strong>
+      </div>
+    </div>
   </div>
 </article>
 
@@ -179,20 +200,64 @@
     font-weight: 600;
   }
 
-  .multa {
-    margin: 0.6rem 0 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-error-borde);
+  .costos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-top: 0.7rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--borde);
     border-radius: var(--radio-sm);
-    background: var(--color-error-suave);
-    color: var(--color-error-texto);
+    background: var(--superficie-2);
     font-size: 0.875rem;
-    font-weight: 600;
   }
 
-  .multa.pagada {
-    background: var(--color-exito-suave);
-    border-color: var(--color-exito-borde);
-    color: var(--color-exito-texto);
+  .costos.con-interes {
+    border-color: var(--color-error-borde);
+    background: var(--color-error-suave);
+  }
+
+  .costo-linea {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--texto-suave);
+  }
+
+  .costo-linea strong {
+    color: var(--color-titulos);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .costo-linea small {
+    font-size: 0.75rem;
+    color: var(--texto-tenue);
+  }
+
+  .costo-linea.interes {
+    color: var(--color-error-texto);
+  }
+
+  .costo-linea.interes strong {
+    color: var(--color-error-texto);
+  }
+
+  .costo-linea.interes small {
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  .costo-linea.total {
+    margin-top: 0.15rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid var(--borde);
+    font-weight: 700;
+    color: var(--texto);
+  }
+
+  .costo-linea.total strong {
+    font-size: 1rem;
   }
 </style>

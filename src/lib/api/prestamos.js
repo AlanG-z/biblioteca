@@ -1,13 +1,6 @@
 import { supabase } from '#lib/supabase.js';
 import { hoyISO, diasEntre } from '#lib/utils/fechas.js';
-
-/**
- * @typedef {object} MultaPrestamo
- * @property {number} id
- * @property {number} diasAtraso
- * @property {number} monto
- * @property {boolean} pagada
- */
+import { PRECIO_PRESTAMO, calcularInteres } from '#lib/utils/costos.js';
 
 /**
  * @typedef {object} LibroPrestamo
@@ -28,32 +21,19 @@ import { hoyISO, diasEntre } from '#lib/utils/fechas.js';
  * @property {string} estado
  * @property {number} diasAtraso
  * @property {number} diasRestantes
- * @property {MultaPrestamo | null} multa
+ * @property {number} precioBase
+ * @property {number} interes
+ * @property {number} total
  */
 
 /**
- * Llama a la función SQL que descuenta stock, valida multas y crea el préstamo
+ * Llama a la función SQL que descuenta stock, valida préstamos atrasados
+ * y crea el préstamo.
  * @param {number} libroId
  */
 export async function pedirPrestamo(libroId) {
   const { data, error } = await supabase.rpc('pedir_prestamo', { p_libro_id: libroId });
   return { prestamo: data ?? null, error: error ? error.message : null };
-}
-
-/**
- * ¿Tiene el usuario al menos una multa impaga?
- * @param {string} usuarioId
- */
-export async function tieneMultasImpagas(usuarioId) {
-  const { data, error } = await supabase
-    .from('prestamos')
-    .select('id, multas!inner(id, pagada)')
-    .eq('usuario_id', usuarioId)
-    .eq('multas.pagada', false)
-    .limit(1);
-
-  if (error) throw new Error(error.message);
-  return data.length > 0;
 }
 
 /**
@@ -81,14 +61,8 @@ export async function tienePrestamoAtrasado(usuarioId) {
  */
 export async function motivoBloqueoPrestamo(usuarioId) {
   try {
-    const [multaImpaga, atrasado] = await Promise.all([
-      tieneMultasImpagas(usuarioId),
-      tienePrestamoAtrasado(usuarioId)
-    ]);
+    const atrasado = await tienePrestamoAtrasado(usuarioId);
 
-    if (multaImpaga) {
-      return 'Tenés una multa impaga. Hasta que no la pagues no vas a poder pedir libros nuevos.';
-    }
     if (atrasado) {
       return 'Tenés un libro atrasado. Devuélvelo antes de pedir un préstamo nuevo.';
     }
@@ -114,7 +88,6 @@ function desanidar(valor) {
  * @returns {Prestamo}
  */
 function normalizarPrestamo(fila) {
-  const multa = desanidar(fila.multas);
   const libro = desanidar(fila.libros);
   const perfil = desanidar(fila.perfiles);
   const hoy = hoyISO();
@@ -128,7 +101,15 @@ function normalizarPrestamo(fila) {
     diasAtraso = Math.max(0, diasEntre(fila.fecha_devolucion_prevista, hoy));
     diasRestantes = Math.max(0, diasEntre(hoy, fila.fecha_devolucion_prevista));
     if (diasAtraso > 0) estado = 'atrasado';
+  } else {
+    // devolución tardía: el interés queda fijo según los días transcurridos
+    diasAtraso = Math.max(
+      0,
+      diasEntre(fila.fecha_devolucion_prevista, fila.fecha_devolucion_real)
+    );
   }
+
+  const interes = calcularInteres(fila.fecha_devolucion_prevista, fila.fecha_devolucion_real);
 
   return {
     id: fila.id,
@@ -140,21 +121,16 @@ function normalizarPrestamo(fila) {
     estado,
     diasAtraso,
     diasRestantes,
-    multa: multa
-      ? {
-          id: multa.id,
-          diasAtraso: Number(multa.dias_atraso),
-          monto: Number(multa.monto),
-          pagada: multa.pagada
-        }
-      : null
+    precioBase: PRECIO_PRESTAMO,
+    interes,
+    total: PRECIO_PRESTAMO + interes
   };
 }
 
 /** Columnas comunes a "mis préstamos" y al listado de administración */
 const COLUMNAS =
   'id, usuario_id, fecha_prestamo, fecha_devolucion_prevista, fecha_devolucion_real, estado, ' +
-  'libros(id, titulo, autor, portada), multas(id, dias_atraso, monto, pagada)';
+  'libros(id, titulo, autor, portada)';
 
 /**
  * Préstamos de un usuario, del más reciente al más antiguo
@@ -185,8 +161,7 @@ export async function getPrestamos() {
 }
 
 /**
- * Registra la devolución de un préstamo. La base genera la multa y ajusta el stock
- * cuando la devolución llega después de la fecha prevista.
+ * Registra la devolución de un préstamo.
  * @param {number} prestamoId
  * @returns {Promise<{ error: string | null }>}
  */

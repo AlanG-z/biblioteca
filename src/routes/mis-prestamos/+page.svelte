@@ -3,6 +3,7 @@
   import { sesion } from '#lib/stores/sesion.svelte.js';
   import { getMisPrestamos } from '#lib/api/prestamos.js';
   import { formatearMonto } from '#lib/utils/formato.js';
+  import { PRECIO_PRESTAMO, INTERES_POR_DIA } from '#lib/utils/costos.js';
   import PrestamoCard from '#lib/components/prestamos/PrestamoCard.svelte';
 
   let prestamos = $state([]);
@@ -23,8 +24,8 @@
   let visibles = $derived(
     filtro === 'todos' ? prestamos : prestamos.filter((p) => p.estado === filtro)
   );
-  let multasImpagas = $derived(prestamos.filter((p) => p.multa && !p.multa.pagada));
-  let totalImpago = $derived(multasImpagas.reduce((suma, p) => suma + p.multa.monto, 0));
+  let atrasados = $derived(prestamos.filter((p) => p.estado === 'atrasado'));
+  let totalInteres = $derived(atrasados.reduce((suma, p) => suma + p.interes, 0));
 
   async function cargar(id) {
     cargando = true;
@@ -58,10 +59,12 @@
     <p class="subtitulo-seccion">Seguí el estado de los libros que tenés y los que ya devolviste.</p>
   </div>
 
-  {#if multasImpagas.length > 0}
-    <p class="mensaje error aviso-multas" role="alert">
-      Tenés {multasImpagas.length} {multasImpagas.length === 1 ? 'multa impaga' : 'multas impagas'}
-      por {formatearMonto(totalImpago)}. Mientras no la pagues no vas a poder pedir nuevos libros.
+  {#if atrasados.length > 0}
+    <p class="mensaje error aviso-interes" role="alert">
+      Tenés {atrasados.length} {atrasados.length === 1 ? 'préstamo atrasado' : 'préstamos atrasados'}
+      con {formatearMonto(totalInteres)} de interés acumulado. El interés suma
+      {formatearMonto(INTERES_POR_DIA)} por día hasta que devuelvas
+      {atrasados.length === 1 ? 'el libro' : 'los libros'}.
     </p>
   {/if}
 
@@ -101,7 +104,11 @@
     </div>
   {/if}
 
-  <p class="nota">Para devolver un libro, acercalo a la biblioteca: la devolución la registra el administrador.</p>
+  <p class="nota">
+    Cada préstamo cuesta {formatearMonto(PRECIO_PRESTAMO)} y se abona al devolver el libro en el plazo acordado.
+    Pasada la fecha prevista se suman {formatearMonto(INTERES_POR_DIA)} por día de atraso. Para
+    devolver un libro, acercalo a la biblioteca: la devolución la registra el administrador.
+  </p>
 </section>
 
 <style>
@@ -118,7 +125,7 @@
     margin-top: 0.35rem;
   }
 
-  .aviso-multas {
+  .aviso-interes {
     margin-bottom: 1.25rem;
     font-weight: 600;
   }

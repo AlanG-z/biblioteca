@@ -13,12 +13,14 @@ Desarrollada con **SvelteKit 5** (runes) y **Supabase** (autenticación, base de
 - **Catálogo** con búsqueda por título o autor (con *debounce*), filtro por categoría y filtro de sólo disponibles.
 - **Detalle del libro** con ISBN, stock disponible y pedido de préstamo.
 - **Registro e ingreso** (Supabase Auth, con confirmación de email si está activada).
-- **Mis préstamos**: filtros por estado (activos / atrasados / devueltos), días restantes de devolución y aviso de multas impagas.
+- **Mis préstamos**: filtros por estado (activos / atrasados / devueltos), días restantes de devolución, precio del préstamo e interés acumulado por atraso.
 
 ### Administradores (`/admin`)
-- Panel de accesos rápidos.
+- **Dashboard** con indicadores de títulos, stock, préstamos activos/atrasados e interés acumulado.
 - **ABM de libros**: alta con vista previa de portada, edición con validación (título, autor, ISBN de 10/13 dígitos, URL de portada, ejemplares ≥ prestados) y baja con confirmación.
 - Tabla con búsqueda, filtros, stock disponible/total y estados de carga.
+- **Préstamos**: seguimiento de todos los préstamos y registro de devoluciones, con el total a cobrar (precio base + interés).
+- **Intereses**: reporte de los préstamos con atraso, el interés acumulado y el total de cada préstamo.
 
 ### Transversal
 - Navbar *sticky* clara con logo, menú móvil y píldora verde en la sección activa.
@@ -113,7 +115,8 @@ src/
 │   │   └── sesion.svelte.js # Estado global de sesión (usuario, perfil, cargando)
 │   ├── utils/
 │   │   ├── fechas.js        # fechas ISO y diferencia en días
-│   │   └── formato.js       # formato de fechas y montos (multas)
+│   │   ├── costos.js        # precio del préstamo e interés por atraso
+│   │   └── formato.js       # formato de fechas y montos
 │   └── components/
 │       ├── layout/Navbar.svelte
 │       ├── libros/          # Buscador, Filtros, LibroCard, LibroGrilla, LibroForm
@@ -127,6 +130,8 @@ src/
     └── admin/
         ├── +layout.svelte   # Guardia de rol administrador
         ├── +page.svelte     # Panel de administración
+        ├── prestamos/       # Seguimiento y devoluciones
+        ├── intereses/       # Interés acumulado por atraso
         └── libros/          # Listado (ABM), nuevo/, [id]/editar/
 ```
 
@@ -142,13 +147,18 @@ src/
 | `categorias` | `id`, `nombre` |
 | `libros` | `id`, `titulo`, `autor`, `isbn` (único), `portada`, `categoria_id`, `ejemplares_total`, `ejemplares_disponibles`, `created_at` |
 | `prestamos` | `id`, `usuario_id`, `libro_id`, `fecha_prestamo`, `fecha_devolucion_prevista`, `fecha_devolucion_real`, `estado` (enum `estado_prestamo`) |
-| `multas` | `id`, `prestamo_id`, `dias_atraso`, `monto`, `pagada`, `fecha_pago` (relación 1-1 con `prestamos`) |
 
-> Tipos: ids `int8`, `usuario_id` `uuid`, fechas `date`, `monto` `numeric` (PostgREST lo entrega como string).
+> Tipos: ids `int8`, `usuario_id` `uuid`, fechas `date`.
+
+**Costos del préstamo**
+
+Cada préstamo cuesta **$2.000**, que se abonan al devolver el libro dentro del plazo acordado. Si el libro no se devuelve en fecha, se acumula un **interés de $100 por día** desde la fecha prevista. El interés y el total se calculan en el cliente (`src/lib/utils/costos.js`) a partir de las fechas del préstamo: no se guardan en la base ni existe una tabla de pagos.
+
+La tabla `multas` del modelo anterior quedó obsoleta. La migración `supabase/migrations/20261129_quitar_multas.sql` elimina el trigger y las políticas asociadas y marca las multas viejas como pagadas.
 
 **Funciones RPC**
 
-- `pedir_prestamo(p_libro_id)` — valida multas impagas **y préstamos atrasados**, descuenta stock y crea el préstamo (fechas por default de la tabla).
+- `pedir_prestamo(p_libro_id)` — valida préstamos atrasados (y multas impagas heredadas del modelo viejo), descuenta stock y crea el préstamo (fechas por default de la tabla).
 - `actualizar_libro(...)` — edita el libro recalculando el stock.
 - `marcar_atrasados()` — marca los préstamos vencidos (puede ejecutarse con un *cron*).
 
@@ -172,7 +182,7 @@ y fondo crema, inspirada en la maqueta de referencia del proyecto.
 | Fondo crema con degradado verde superior | `#FAFAF7` → `#F0FDF4` |
 | Verde éxito — disponible / préstamo activo | `#15803D` |
 | Ámbar advertencia — próximo a vencer / badge del hero | `#F59E0B` |
-| Rojo alerta — prestado / atrasado / multa | `#DC2626` |
+| Rojo alerta — prestado / atrasado / interés | `#DC2626` |
 | Footer oscuro | `#1E293B` |
 
 ### Tipografía

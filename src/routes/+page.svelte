@@ -57,7 +57,7 @@
 
       <p class="bajada">
         Explorá el catálogo, solicitá préstamos y consultá tus devoluciones. Los administradores
-        gestionan el stock, las multas y los vencimientos desde un panel dedicado.
+        gestionan el stock, los préstamos y los vencimientos desde un panel dedicado.
       </p>
 
       <div class="cta">

@@ -68,7 +68,7 @@
       return;
     }
 
-    // multa impaga o libro atrasado: no puede pedir otro préstamo
+    // libro atrasado: no puede pedir otro préstamo
     const motivo = await motivoBloqueoPrestamo(usuarioId);
     if (motivo) {
       mensaje = {

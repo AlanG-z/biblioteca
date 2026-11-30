@@ -4,7 +4,7 @@
   import { iniciarSesionStore, sesion } from '#lib/stores/sesion.svelte.js';
   import Navbar from '#lib/components/layout/Navbar.svelte';
   import Confirmacion from '#lib/components/ui/Confirmacion.svelte';
-
+import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
   let { children } = $props();
 
   onMount(iniciarSesionStore);
@@ -13,7 +13,9 @@
 </script>
 
 <Navbar />
-
+<!--{#if sesion.perfil?.rol === 'admin'}
+  <NavbarAdmin />
+{/if}-->
 <main>
   {@render children()}
 </main>
@@ -46,7 +48,7 @@
             <li><a href="/admin/libros">Libros</a></li>
             <li><a href="/admin/libros/nuevo">Agregar libro</a></li>
             <li><a href="/admin/prestamos">Préstamos</a></li>
-            <li><a href="/admin/multas">Multas</a></li>
+            <li><a href="/admin/intereses">Intereses</a></li>
           </ul>
         </div>
       {/if}
