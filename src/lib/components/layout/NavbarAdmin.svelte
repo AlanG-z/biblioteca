@@ -1,17 +1,18 @@
 <script>
-import { onMount } from 'svelte';
 import { page } from '$app/state';
-import { iniciarSesionStore, sesion } from '#lib/stores/sesion.svelte.js';
+import { sesion } from '#lib/stores/sesion.svelte.js';
+import { esRolAdmin, esSuperadmin } from '#lib/utils/roles.js';
 
-onMount(iniciarSesionStore);
-
-const enlaces = [
+const enlaces = $derived([
   { href: '/admin', texto: 'Dashboard' },
   { href: '/admin/libros', texto: 'Libros' },
   { href: '/admin/libros/nuevo', texto: 'Agregar libro' },
   { href: '/admin/prestamos', texto: 'Préstamos' },
-  { href: '/admin/intereses', texto: 'Intereses' }
-];
+  { href: '/admin/prestamos/nuevo', texto: 'Nuevo préstamo' },
+  { href: '/admin/clientes', texto: 'Clientes' },
+  { href: '/admin/intereses', texto: 'Intereses' },
+  ...(esSuperadmin(sesion.perfil?.rol) ? [{ href: '/admin/reportes', texto: 'Reportes' }] : [])
+]);
 
 /** @param {string} href */
 function activa(href) {
@@ -21,10 +22,12 @@ function activa(href) {
 }
 </script>
 
-{#if sesion.perfil?.rol === 'admin'}
+{#if esRolAdmin(sesion.perfil?.rol)}
   <nav class="navbar-admin" aria-label="Administración">
     <div class="barra-admin contenedor">
-      <span class="etiqueta">Administración</span>
+      <span class="etiqueta">
+        {esSuperadmin(sesion.perfil?.rol) ? 'Superadmin' : 'Administración'}
+      </span>
       <div class="enlaces-admin">
         {#each enlaces as enlace (enlace.href)}
           <a

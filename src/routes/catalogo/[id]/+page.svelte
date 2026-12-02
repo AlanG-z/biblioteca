@@ -1,51 +1,9 @@
 <script>
-  import { goto, invalidateAll } from '$app/navigation';
-  import { pedirPrestamo, motivoBloqueoPrestamo } from '#lib/api/prestamos.js';
   import { PRECIO_PRESTAMO, INTERES_POR_DIA } from '#lib/utils/costos.js';
   import { formatearMonto } from '#lib/utils/formato.js';
-  import { sesion } from '#lib/stores/sesion.svelte.js';
 
   let { data } = $props();
   let libro = $derived(data.libro);
-
-  /** @type {null | { tipo: string, texto: string, enlace?: { href: string, texto: string } }} */
-  let mensaje = $state(null);
-  let enviando = $state(false);
-
-  async function prestar() {
-    mensaje = null;
-
-    const usuarioId = sesion.usuario?.id;
-    if (!usuarioId) {
-      goto('/login');
-      return;
-    }
-
-    enviando = true;
-    try {
-      // libro atrasado: no puede pedir otro préstamo
-      const motivo = await motivoBloqueoPrestamo(usuarioId);
-      if (motivo) {
-        mensaje = {
-          tipo: 'error',
-          texto: motivo,
-          enlace: { href: '/mis-prestamos', texto: 'Ver mis préstamos' }
-        };
-        return;
-      }
-
-      const { error: err } = await pedirPrestamo(libro.id);
-
-      if (err) {
-        mensaje = { tipo: 'error', texto: err };
-      } else {
-        mensaje = { tipo: 'ok', texto: 'Préstamo registrado. Lo ves en "Mis préstamos".' };
-        await invalidateAll(); // vuelve a cargar el libro con el stock actualizado
-      }
-    } finally {
-      enviando = false;
-    }
-  }
 </script>
 
 <svelte:head>
@@ -88,28 +46,17 @@
         cada día de atraso.
       </p>
 
-      {#if mensaje}
-        <p class="mensaje {mensaje.tipo}" role="status">
-          {mensaje.texto}
-          {#if mensaje.enlace}
-            {' '}<a href={mensaje.enlace.href}>{mensaje.enlace.texto}</a>
-          {/if}
+      {#if libro.disponible}
+        <p class="aviso-disponible" role="status">
+          <span aria-hidden="true">✓</span>
+          Hay {libro.ejemplares} {libro.ejemplares === 1 ? 'ejemplar disponible' : 'ejemplares disponibles'}.
+          Para llevártelo, pedí el préstamo en el mostrador de la biblioteca.
+        </p>
+      {:else}
+        <p class="aviso-agotado" role="status">
+          No hay ejemplares disponibles en este momento. Consultá nuevamente más adelante.
         </p>
       {/if}
-
-      <button
-        class="btn btn-primario btn-grande"
-        onclick={prestar}
-        disabled={!libro.disponible || enviando}
-      >
-        {#if enviando}
-          <span class="spinner" aria-hidden="true"></span> Procesando...
-        {:else if libro.disponible}
-          Pedir préstamo
-        {:else}
-          No disponible
-        {/if}
-      </button>
     </div>
   </div>
 </section>
@@ -219,12 +166,27 @@
     line-height: 1.55;
   }
 
-  .mensaje {
-    margin-bottom: 1rem;
+  .aviso-disponible,
+  .aviso-agotado {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radio-sm);
+    font-size: 0.9rem;
+    line-height: 1.55;
   }
 
-  .btn-grande {
-    padding: 0.85rem 2rem;
+  .aviso-disponible {
+    border-left: 3px solid var(--color-exito);
+    background: var(--color-exito-suave);
+    color: var(--color-exito-texto);
+    font-weight: 600;
+  }
+
+  .aviso-agotado {
+    border-left: 3px solid var(--color-advertencia);
+    background: var(--color-advertencia-suave);
+    color: var(--color-advertencia-texto);
+    font-weight: 600;
   }
 
   @media (min-width: 720px) {

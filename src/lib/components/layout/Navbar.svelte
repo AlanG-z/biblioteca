@@ -4,14 +4,18 @@
   import { sesion } from '#lib/stores/sesion.svelte.js';
   import { tema, alternarTema } from '#lib/stores/tema.svelte.js';
   import { salir } from '#lib/api/auth.js';
+  import { esRolAdmin } from '#lib/utils/roles.js';
 
   let abierto = $state(false);
 
   const rutas = $derived([
     { href: '/', texto: 'Inicio' },
     { href: '/catalogo', texto: 'Catálogo' },
-    ...(sesion.usuario ? [{ href: '/mis-prestamos', texto: 'Mis préstamos' }] : []),
-    ...(sesion.perfil?.rol === 'admin' ? [{ href: '/admin', texto: 'Administración' }] : [])
+    ...(esRolAdmin(sesion.perfil?.rol) ? [
+      { href: '/admin', texto: 'Administración' },
+      { href: '/admin/libros', texto: 'Libros' },
+      { href: '/admin/prestamos', texto: 'Préstamos' }
+    ] : [])
   ]);
 
   /** @param {string} href */
@@ -63,11 +67,8 @@
           </span>
           <button class="btn btn-secundario btn-chico" type="button" onclick={cerrar}>Salir</button>
         {:else if !sesion.cargando}
-          <a class="btn btn-fantasma btn-chico" href="/login" onclick={() => (abierto = false)}>
+          <a class="btn btn-primario btn-chico" href="/login" onclick={() => (abierto = false)}>
             Ingresar
-          </a>
-          <a class="btn btn-primario btn-chico" href="/registro" onclick={() => (abierto = false)}>
-            Crear cuenta
           </a>
         {/if}
       </div>

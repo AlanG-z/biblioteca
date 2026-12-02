@@ -3,7 +3,8 @@
   import { formatearFecha, formatearMonto } from '#lib/utils/formato.js';
   import { INTERES_POR_DIA } from '#lib/utils/costos.js';
 
-  let { prestamo } = $props();
+  /** @type {{ prestamo: import('#lib/api/prestamos.js').Prestamo, vista?: 'cliente' | 'admin' }} */
+  let { prestamo, vista = 'cliente' } = $props();
 
   let detalle = $derived.by(() => {
     if (prestamo.estado === 'devuelto') {
@@ -18,7 +19,7 @@
     }
     if (prestamo.diasRestantes === 0) return 'Vence hoy';
     if (prestamo.diasRestantes === 1) return 'Vence mañana';
-    return `Te quedan ${prestamo.diasRestantes} días`;
+    return `${vista === 'admin' ? 'Le quedan' : 'Te quedan'} ${prestamo.diasRestantes} días`;
   });
 
   // próximo a vencer: advertencia amarilla/naranja (guía §2)

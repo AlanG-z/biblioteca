@@ -1,5 +1,5 @@
 <script>
-  let { libro, onVerDetalle = () => {}, onPrestar = () => {} } = $props();
+  let { libro, onVerDetalle = () => {} } = $props();
   // libro: { id, titulo, autor, categoria, portada, disponible, ejemplares }
 </script>
 
@@ -25,15 +25,8 @@
   </div>
 
   <div class="acciones">
-    <button class="btn btn-secundario btn-chico" onclick={() => onVerDetalle(libro)}>
+    <button class="btn btn-primario btn-chico" onclick={() => onVerDetalle(libro)}>
       Ver detalle
-    </button>
-    <button
-      class="btn btn-primario btn-chico"
-      disabled={!libro.disponible}
-      onclick={() => onPrestar(libro)}
-    >
-      Pedir préstamo
     </button>
   </div>
 </article>

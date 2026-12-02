@@ -4,7 +4,6 @@
   import { getPrestamos, registrarDevolucion } from '#lib/api/prestamos.js';
   import { confirmar } from '#lib/stores/confirmacion.svelte.js';
   import { formatearFecha, formatearMonto } from '#lib/utils/formato.js';
-  import EstadoBadge from '#lib/components/prestamos/EstadoBadge.svelte';
 
   /** @type {import('#lib/api/prestamos.js').Prestamo[]} */
   let prestamos = $state([]);
@@ -49,16 +48,6 @@
     prestamos.filter((p) => p.fechaReal === null && p.diasAtraso > 0)
   );
   let totalInteres = $derived(conInteres.reduce((suma, prestamo) => suma + prestamo.interes, 0));
-
-  /**
-   * @param {import('#lib/api/prestamos.js').Prestamo} prestamo
-   * @returns {boolean}
-   */
-  function porVencer(prestamo) {
-    return (
-      prestamo.estado === 'activo' && prestamo.diasRestantes > 0 && prestamo.diasRestantes <= 3
-    );
-  }
 
   /** @param {string} valor */
   function contar(valor) {
@@ -153,9 +142,11 @@
     <div>
       <h1 class="titulo-seccion">Préstamos</h1>
       <p class="subtitulo-seccion">
-        Seguí los préstamos de los usuarios y registrá las devoluciones.
+        Registrá préstamos a nombre de los clientes, editá sus datos y cargá las devoluciones.
       </p>
     </div>
+
+    <a class="btn btn-primario" href="/admin/prestamos/nuevo">+ Registrar préstamo</a>
   </div>
 
   <div class="resumen">
@@ -221,8 +212,8 @@
   {:else if prestamos.length === 0}
     <div class="estado-vacio">
       <span class="vacio-icono" aria-hidden="true">📋</span>
-      <p>Todavía no hay préstamos registrados. Se crean cuando un usuario pide un libro desde el catálogo.</p>
-      <a class="btn btn-acento" href="/catalogo">Ir al catálogo</a>
+      <p>Todavía no hay préstamos registrados. Registrá el primero desde el panel.</p>
+      <a class="btn btn-acento" href="/admin/prestamos/nuevo">Registrar préstamo</a>
     </div>
   {:else if visibles.length === 0}
     <div class="estado-vacio">
@@ -242,11 +233,11 @@
         <thead>
           <tr>
             <th>Usuario</th>
+            <th>Registrado por</th>
             <th>Libro</th>
             <th>Prestado</th>
             <th>Vence</th>
             <th>Devuelto</th>
-  
             <th>Interés</th>
             <th>Total</th>
             <th>Acciones</th>
@@ -255,7 +246,10 @@
         <tbody>
           {#each visibles as prestamo (prestamo.id)}
             <tr>
-              <td class="usuario">{prestamo.usuarioNombre}</td>
+              <td class="usuario">
+                <a href={`/admin/clientes/${prestamo.usuarioId}`}>{prestamo.usuarioNombre}</a>
+              </td>
+              <td class="registrador">{prestamo.registradoPorNombre ?? '—'}</td>
               <td class="libro">
                 <span class="titulo">{prestamo.libro?.titulo ?? 'Libro eliminado'}</span>
                 <span class="autor">{prestamo.libro?.autor ?? '—'}</span>
@@ -265,11 +259,6 @@
                 {formatearFecha(prestamo.fechaPrevista)}
               </td>
               <td class="fecha">{formatearFecha(prestamo.fechaReal)}</td>
-              <!--
-              <td>
-                <EstadoBadge estado={prestamo.estado} porVencer={porVencer(prestamo)} />
-                <div class="fecha">{formatearFecha(prestamo.fechaReal)}</div>
-              </td>-->
               <td>
                 {#if prestamo.interes > 0}
                   <span class="interes">
@@ -286,14 +275,22 @@
               <td class="total">{formatearMonto(prestamo.total)}</td>
               <td class="acciones">
                 {#if prestamo.fechaReal === null}
-                  <button
-                    type="button"
-                    class="btn btn-secundario btn-chico"
-                    disabled={procesandoId === prestamo.id}
-                    onclick={() => devolver(prestamo)}
-                  >
-                    {procesandoId === prestamo.id ? 'Registrando...' : 'Registrar devolución'}
-                  </button>
+                  <div class="botones-fila">
+                    <a
+                      class="btn btn-secundario btn-chico"
+                      href={`/admin/prestamos/${prestamo.id}/editar`}
+                    >
+                      Editar
+                    </a>
+                    <button
+                      type="button"
+                      class="btn btn-secundario btn-chico"
+                      disabled={procesandoId === prestamo.id}
+                      onclick={() => devolver(prestamo)}
+                    >
+                      {procesandoId === prestamo.id ? 'Registrando...' : 'Registrar devolución'}
+                    </button>
+                  </div>
                 {:else}
                   <span class="sin-dato">—</span>
                 {/if}
@@ -308,7 +305,7 @@
 
 <style>
   .pagina {
-    max-width: 1120px;
+    max-width: 1150px;
     padding-top: 2.5rem;
   }
 
@@ -560,6 +557,16 @@
     white-space: nowrap;
   }
 
+  .usuario a {
+    color: inherit;
+  }
+
+  .registrador {
+    font-size: 0.85rem;
+    color: var(--texto-suave);
+    white-space: nowrap;
+  }
+
   .libro {
     min-width: 180px;
   }
@@ -624,5 +631,11 @@
 
   .acciones {
     white-space: nowrap;
+  }
+
+  .botones-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
 </style>

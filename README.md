@@ -1,6 +1,6 @@
 # 📚 Biblioteca · Frontend
 
-Aplicación web para la gestión de una biblioteca: catálogo de libros, préstamos para lectores y panel de administración.
+Sistema interno de gestión de una biblioteca: catálogo público de consulta, préstamos registrados por el personal y panel de administración con auditoría.
 
 Desarrollada con **SvelteKit 5** (runes) y **Supabase** (autenticación, base de datos y funciones RPC), con **CSS moderno propio**: design system global con variables, estilos *serif* tipo libro e interfaz responsive.
 
@@ -8,19 +8,20 @@ Desarrollada con **SvelteKit 5** (runes) y **Supabase** (autenticación, base de
 
 ## ✨ Características
 
-### Visitantes / lectores
-- **Inicio** con hero e ilustración, estadísticas, libros destacados, sección de roles (cliente / admin) y CTA.
+### Visitantes
+- **Inicio** con hero e ilustración, estadísticas, libros destacados y CTA.
 - **Catálogo** con búsqueda por título o autor (con *debounce*), filtro por categoría y filtro de sólo disponibles.
-- **Detalle del libro** con ISBN, stock disponible y pedido de préstamo.
-- **Registro e ingreso** (Supabase Auth, con confirmación de email si está activada).
-- **Mis préstamos**: filtros por estado (activos / atrasados / devueltos), días restantes de devolución, precio del préstamo e interés acumulado por atraso.
+- **Detalle del libro** con ISBN y stock disponible. El préstamo se pide en el mostrador: lo registra el personal.
 
-### Administradores (`/admin`)
+### Personal (`/admin`)
+- **Ingreso restringido** a roles `admin` y `superadmin` (Supabase Auth). Los clientes son fichas internas, no cuentas.
 - **Dashboard** con indicadores de títulos, stock, préstamos activos/atrasados e interés acumulado.
 - **ABM de libros**: alta con vista previa de portada, edición con validación (título, autor, ISBN de 10/13 dígitos, URL de portada, ejemplares ≥ prestados) y baja con confirmación.
 - Tabla con búsqueda, filtros, stock disponible/total y estados de carga.
-- **Préstamos**: seguimiento de todos los préstamos y registro de devoluciones, con el total a cobrar (precio base + interés).
+- **Clientes**: fichas de los lectores con sus préstamos activos, atrasos e interés pendiente. Cada cliente tiene su dashboard en `/admin/clientes/[id]`.
+- **Préstamos (CRUD)**: alta eligiendo cliente y libro (plazo por defecto de 7 días), edición de fechas/cliente/libro y devolución. No se eliminan préstamos. Queda registrado qué admin cargó cada uno (`registrado_por`).
 - **Intereses**: reporte de los préstamos con atraso, el interés acumulado y el total de cada préstamo.
+- **Reportes** (sólo `superadmin`): actividad por administrador (préstamos, activos, atrasos, montos), últimos movimientos y exportación a CSV.
 
 ### Transversal
 - Navbar *sticky* clara con logo, menú móvil y píldora verde en la sección activa.
@@ -84,6 +85,27 @@ npm run preview
 
 > `@sveltejs/adapter-auto` detecta el entorno de despliegue (Vercel, Netlify, Cloudflare…). Para otro destino, instalá el adapter correspondiente.
 
+### 5. Migraciones y primer administrador
+
+Aplicá la migración en el **SQL Editor** de Supabase:
+
+```text
+supabase/migrations/20261201_superadmin_y_prestamos.sql
+```
+
+Pegala completa y ejecutala de una sola vez. Es idempotente: si ya habías corrido la parte que agrega el enum `superadmin`, se puede volver a ejecutar sin problema.
+
+Después:
+
+1. Creá el usuario en **Authentication → Users** (email + contraseña).
+2. Promové su perfil a `superadmin`:
+
+```sql
+update public.perfiles set rol = 'superadmin' where id = '<uuid-del-usuario>';
+```
+
+A partir de ahí el superadmin puede crear fichas de clientes y registrar préstamos desde `/admin`. Los clientes **no** tienen cuenta: son filas de `perfiles` con rol `cliente`.
+
 ---
 
 ## 📜 Scripts disponibles
@@ -108,30 +130,34 @@ src/
 ├── lib/
 │   ├── supabase.js          # Cliente de Supabase
 │   ├── api/
-│   │   ├── auth.js          # ingresar / registrar / salir (errores traducidos al español)
+│   │   ├── auth.js          # ingresar / salir (sólo admin y superadmin; errores traducidos)
 │   │   ├── libros.js        # CRUD de libros y categorías (RPC actualizar_libro)
-│   │   └── prestamos.js     # pedir_prestamo (RPC) y consulta de préstamos
+│   │   ├── perfiles.js      # fichas de clientes (crear_cliente / actualizar_cliente)
+│   │   └── prestamos.js     # CRUD de préstamos (RPC crear/editar/devolver) y consultas
 │   ├── stores/
 │   │   └── sesion.svelte.js # Estado global de sesión (usuario, perfil, cargando)
 │   ├── utils/
-│   │   ├── fechas.js        # fechas ISO y diferencia en días
+│   │   ├── fechas.js        # fechas ISO, diferencia en días y suma de días
 │   │   ├── costos.js        # precio del préstamo e interés por atraso
+│   │   ├── roles.js         # helpers de rol (admin / superadmin)
 │   │   └── formato.js       # formato de fechas y montos
 │   └── components/
 │       ├── layout/Navbar.svelte
 │       ├── libros/          # Buscador, Filtros, LibroCard, LibroGrilla, LibroForm
-│       └── prestamos/       # PrestamoCard, EstadoBadge
+│       ├── clientes/        # ClienteForm
+│       └── prestamos/       # PrestamoCard, PrestamoForm, EstadoBadge
 └── routes/
     ├── +layout.svelte       # Navbar + main + footer
     ├── +page.svelte         # Inicio (hero, cómo funciona, destacados, CTA)
-    ├── login/  registro/    # Autenticación
-    ├── catalogo/  [id]/     # Catálogo y detalle del libro
-    ├── mis-prestamos/       # Préstamos del usuario
+    ├── login/               # Ingreso del personal
+    ├── catalogo/  [id]/     # Catálogo y detalle del libro (sólo consulta)
     └── admin/
         ├── +layout.svelte   # Guardia de rol administrador
         ├── +page.svelte     # Panel de administración
-        ├── prestamos/       # Seguimiento y devoluciones
+        ├── prestamos/       # Listado, nuevo/ y [id]/editar/
+        ├── clientes/        # Listado, nuevo/, [id]/ (dashboard) y [id]/editar/
         ├── intereses/       # Interés acumulado por atraso
+        ├── reportes/        # Actividad por admin y CSV (superadmin)
         └── libros/          # Listado (ABM), nuevo/, [id]/editar/
 ```
 
@@ -143,10 +169,10 @@ src/
 
 | Tabla | Columnas relevantes |
 |-------|---------------------|
-| `perfiles` | `id` (FK auth), `nombre`, `email`, `rol` (enum `rol_usuario`: `admin` / `cliente`), `activo`, `created_at` — se crea con un *trigger* al registrarse |
+| `perfiles` | `id` (uuid, sin FK a `auth.users`: clientes sin cuenta), `nombre`, `email`, `rol` (enum `rol_usuario`: `admin` / `superadmin` / `cliente`), `activo`, `created_at` — los admins se crean en Supabase Auth; los clientes se crean desde el panel |
 | `categorias` | `id`, `nombre` |
 | `libros` | `id`, `titulo`, `autor`, `isbn` (único), `portada`, `categoria_id`, `ejemplares_total`, `ejemplares_disponibles`, `created_at` |
-| `prestamos` | `id`, `usuario_id`, `libro_id`, `fecha_prestamo`, `fecha_devolucion_prevista`, `fecha_devolucion_real`, `estado` (enum `estado_prestamo`) |
+| `prestamos` | `id`, `usuario_id`, `libro_id`, `registrado_por` (uuid del admin), `fecha_prestamo`, `fecha_devolucion_prevista`, `fecha_devolucion_real`, `estado` (enum `estado_prestamo`) |
 
 > Tipos: ids `int8`, `usuario_id` `uuid`, fechas `date`.
 
@@ -158,11 +184,16 @@ La tabla `multas` del modelo anterior quedó obsoleta. La migración `supabase/m
 
 **Funciones RPC**
 
-- `pedir_prestamo(p_libro_id)` — valida préstamos atrasados (y multas impagas heredadas del modelo viejo), descuenta stock y crea el préstamo (fechas por default de la tabla).
+- `crear_cliente(nombre, email)` — crea una ficha en `perfiles` con rol `cliente` (sin cuenta de Auth).
+- `actualizar_cliente(id, nombre, email)` — edita una ficha de cliente.
+- `crear_prestamo(p_usuario_id, p_libro_id, p_fecha_prestamo, p_fecha_devolucion_prevista)` — valida rol, stock y fechas, descuenta stock, guarda `registrado_por` y crea el préstamo.
+- `editar_prestamo(...)` — ajusta cliente, libro y fechas de un préstamo sin devolver, recalculando el stock.
+- `devolver_prestamo(p_id)` — marca `fecha_devolucion_real`/`estado = 'devuelto'` y repone el stock.
 - `actualizar_libro(...)` — edita el libro recalculando el stock.
-- `marcar_atrasados()` — marca los préstamos vencidos (puede ejecutarse con un *cron*).
+- `pedir_prestamo(...)` — **revocada**: el préstamo ya no lo pide el lector.
+- `marcar_atrasados()` — job batch heredado; el frontend deriva el atraso con `fechas.js`.
 
-Toda la escritura está protegida con **RLS**: sólo los administradores pueden modificar libros y registrar devoluciones; cada usuario ve sus propios préstamos.
+Todas las RPC de escritura son `security definer` y validan `public.es_admin()`. La **RLS** limita libros y devoluciones a los administradores, permite a cualquier usuario ver sus propios préstamos y deja el catálogo en lectura pública. La migración `20261201_superadmin_y_prestamos.sql` aplica estos cambios.
 
 ---
 
@@ -176,9 +207,9 @@ y fondo crema, inspirada en la maqueta de referencia del proyecto.
 | Uso | Color |
 |-----|-------|
 | Verde bosque — botones, logo, enlaces, cabeceras de tabla | `#1B4332` |
-| Verde sección — fondo de la sección "Un sistema para cada rol" | `#1B5E37` |
+| Verde sección — fondos alternativos y footer de marca | `#1B5E37` |
 | Verde suave — píldoras de navegación activa, chips, checkmarks | `#DCFCE7` / `#A7F3D0` |
-| Naranja — eyebrows (`CATÁLOGO`, `DOS EXPERIENCIAS`) y categorías | `#C2410C` |
+| Naranja — eyebrows (`CATÁLOGO`) y categorías | `#C2410C` |
 | Fondo crema con degradado verde superior | `#FAFAF7` → `#F0FDF4` |
 | Verde éxito — disponible / préstamo activo | `#15803D` |
 | Ámbar advertencia — próximo a vencer / badge del hero | `#F59E0B` |
@@ -195,12 +226,12 @@ y fondo crema, inspirada en la maqueta de referencia del proyecto.
 ### Componentes
 
 - **Navbar clara**: caja verde con la "B", dos líneas de marca (*Biblioteca* /
-  PRÉSTAMO DE LIBROS), píldora verde suave en la sección activa y botón *Crear cuenta*.
+  PRÉSTAMO DE LIBROS), píldora verde suave en la sección activa y acceso al panel o al ingreso.
 - **Hero**: badge ámbar, título serif a dos líneas, doble CTA y **ilustración de tarjetas
   apiladas** (naranja / azul / verde) construida en CSS.
 - **Stats**: tarjetas blancas con número *serif* verde y etiqueta gris.
 - **Tarjetas de libro**: fondo blanco, borde claro, radio `8px`, badge *Disponible* /
-  *Prestado*, categoría en naranja, título en negrita y botones *Ver detalle* + *Pedir préstamo*.
+  *Prestado*, categoría en naranja, título en negrita y botón *Ver detalle*.
 - **Sección de roles**: fondo verde a todo el ancho con dos tarjetas translúcidas,
   checklist con ✓ y enlace final en verde claro.
 - **CTA final**: tarjeta crema/amarilla con título serif y botón verde.

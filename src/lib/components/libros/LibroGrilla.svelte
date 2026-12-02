@@ -5,7 +5,6 @@
     libros = [],
     cargando = false,
     onVerDetalle = () => {},
-    onPrestar = () => {},
     onLimpiar = null // opcional: acción sugerida en el estado vacío
   } = $props();
 </script>
@@ -34,7 +33,7 @@
   {/if}
   <div class="grilla" class:opacita={cargando}>
     {#each libros as libro (libro.id)}
-      <LibroCard {libro} {onVerDetalle} {onPrestar} />
+      <LibroCard {libro} {onVerDetalle} />
     {/each}
   </div>
 {/if}

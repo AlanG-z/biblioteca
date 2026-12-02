@@ -4,7 +4,8 @@
   import { iniciarSesionStore, sesion } from '#lib/stores/sesion.svelte.js';
   import Navbar from '#lib/components/layout/Navbar.svelte';
   import Confirmacion from '#lib/components/ui/Confirmacion.svelte';
-import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
+  import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
+  import { esRolAdmin, esSuperadmin } from '#lib/utils/roles.js';
   let { children } = $props();
 
   onMount(iniciarSesionStore);
@@ -13,7 +14,7 @@ import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
 </script>
 
 <Navbar />
-<!--{#if sesion.perfil?.rol === 'admin'}
+<!--{#if esRolAdmin(sesion.perfil?.rol)}
   <NavbarAdmin />
 {/if}-->
 <main>
@@ -26,8 +27,8 @@ import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
       <div class="pie-marca">
         <h2>Biblioteca</h2>
         <p>
-          Sistema de préstamos de libros construido con SvelteKit y Supabase. Buscá, pedí en
-          préstamo y seguí tus lecturas en línea.
+          Sistema interno de préstamos de la biblioteca. Consultá el catálogo y la disponibilidad;
+          el personal registra los préstamos y las devoluciones.
         </p>
       </div>
 
@@ -35,20 +36,21 @@ import NavbarAdmin from '#lib/components/layout/NavbarAdmin.svelte';
         <h3>Explorar</h3>
         <ul>
           <li><a href="/catalogo">Catálogo</a></li>
-          <li><a href="/mis-prestamos">Mis préstamos</a></li>
-          <li><a href="/login">Ingresar</a></li>
+          <li><a href="/login">Ingresar al panel</a></li>
         </ul>
       </div>
 
-      {#if sesion.perfil?.rol === 'admin'}
+      {#if esRolAdmin(sesion.perfil?.rol)}
         <div class="pie-col">
           <h3>Administración</h3>
           <ul>
             <li><a href="/admin">Dashboard</a></li>
             <li><a href="/admin/libros">Libros</a></li>
-            <li><a href="/admin/libros/nuevo">Agregar libro</a></li>
             <li><a href="/admin/prestamos">Préstamos</a></li>
-            <li><a href="/admin/intereses">Intereses</a></li>
+            <li><a href="/admin/clientes">Clientes</a></li>
+            {#if esSuperadmin(sesion.perfil?.rol)}
+              <li><a href="/admin/reportes">Reportes</a></li>
+            {/if}
           </ul>
         </div>
       {/if}

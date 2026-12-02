@@ -30,8 +30,8 @@
     enviando = true;
     const { usuario, error: err } = await ingresar(email.trim(), password);
 
-    if (err) {
-      error = err;
+    if (err || !usuario) {
+      error = err ?? 'No se pudo iniciar sesión.';
       enviando = false;
       return;
     }
@@ -39,7 +39,7 @@
     // esperamos el perfil para saber el rol antes de redirigir
     await cargarPerfil(usuario.id);
     enviando = false;
-    goto(sesion.perfil?.rol === 'admin' ? '/admin' : '/catalogo');
+    goto('/admin');
   }
 </script>
 
@@ -47,7 +47,7 @@
   <div class="cabecera">
     <span class="icono" aria-hidden="true">🔐</span>
     <h1>Ingresar</h1>
-    <p>Accedé para pedir libros en préstamo.</p>
+    <p>Acceso al panel interno de la biblioteca.</p>
   </div>
 
   <form onsubmit={enviar} novalidate>
@@ -88,7 +88,9 @@
     </button>
   </form>
 
-  <p class="pie-form">¿No tenés cuenta? <a href="/registro">Registrate</a></p>
+  <p class="pie-form">
+    ¿Sos lector? <a href="/catalogo">Consultá el catálogo</a> sin necesidad de cuenta.
+  </p>
 </section>
 
 <style>

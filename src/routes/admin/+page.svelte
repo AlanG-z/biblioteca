@@ -5,6 +5,8 @@
   import { getPrestamos } from '#lib/api/prestamos.js';
   import { hoyISO } from '#lib/utils/fechas.js';
   import { formatearFecha, formatearMonto } from '#lib/utils/formato.js';
+  import { sesion } from '#lib/stores/sesion.svelte.js';
+  import { esSuperadmin } from '#lib/utils/roles.js';
   import EstadoBadge from '#lib/components/prestamos/EstadoBadge.svelte';
 
   /**
@@ -307,7 +309,21 @@
         <a class="card acceso" href="/admin/prestamos">
           <span class="icono" aria-hidden="true">📋</span>
           <strong>Préstamos</strong>
-          <small>Seguí los préstamos y registrá devoluciones</small>
+          <small>Registrá altas, editá datos y cargá devoluciones</small>
+          <span class="flecha">→</span>
+        </a>
+
+        <a class="card acceso" href="/admin/prestamos/nuevo">
+          <span class="icono" aria-hidden="true">➕</span>
+          <strong>Registrar préstamo</strong>
+          <small>Elegí un cliente y un libro disponible</small>
+          <span class="flecha">→</span>
+        </a>
+
+        <a class="card acceso" href="/admin/clientes">
+          <span class="icono" aria-hidden="true">👤</span>
+          <strong>Clientes</strong>
+          <small>Fichas, préstamos activos y deudas por atraso</small>
           <span class="flecha">→</span>
         </a>
 
@@ -317,6 +333,15 @@
           <small>Seguí el interés acumulado por devoluciones atrasadas</small>
           <span class="flecha">→</span>
         </a>
+
+        {#if esSuperadmin(sesion.perfil?.rol)}
+          <a class="card acceso" href="/admin/reportes">
+            <span class="icono" aria-hidden="true">📊</span>
+            <strong>Reportes</strong>
+            <small>Actividad por administrador y reporte exportable</small>
+            <span class="flecha">→</span>
+          </a>
+        {/if}
       </div>
     </div>
   {/if}

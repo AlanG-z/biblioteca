@@ -1,7 +1,12 @@
 import { supabase } from '#lib/supabase.js';
+import { esRolAdmin } from '#lib/utils/roles.js';
 
-/** Traduce los errores más comunes de Supabase */
+/**
+ * Traduce los errores más comunes de Supabase
+ * @param {{ message: string }} error
+ */
 function traducirError(error) {
+  /** @type {Record<string, string>} */
   const mensajes = {
     'Invalid login credentials': 'Email o contraseña incorrectos',
     'Email not confirmed': 'Tenés que confirmar tu email antes de ingresar',
@@ -11,22 +16,34 @@ function traducirError(error) {
   return mensajes[error.message] ?? error.message;
 }
 
+/**
+ * Ingreso al panel interno. Sólo se permite a `admin` y `superadmin`:
+ * si la cuenta es de cliente se cierra la sesión en el acto.
+ * @param {string} email
+ * @param {string} password
+ */
 export async function ingresar(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  return { usuario: data?.user ?? null, error: error ? traducirError(error) : null };
-}
 
-export async function registrar(nombre, email, password) {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { nombre } } // el trigger lo copia a la tabla perfiles
-  });
-  return {
-    // si la confirmación de email está activa, no hay sesión todavía
-    requiereConfirmacion: !error && !data.session,
-    error: error ? traducirError(error) : null
-  };
+  if (error) {
+    return { usuario: null, error: traducirError(error) };
+  }
+
+  const { data: perfil } = await supabase
+    .from('perfiles')
+    .select('id, nombre, rol')
+    .eq('id', data.user.id)
+    .single();
+
+  if (!perfil || !esRolAdmin(perfil.rol)) {
+    await supabase.auth.signOut();
+    return {
+      usuario: null,
+      error: 'Esta aplicación es de uso interno. Sólo administradores pueden ingresar.'
+    };
+  }
+
+  return { usuario: data.user, error: null };
 }
 
 export async function salir() {

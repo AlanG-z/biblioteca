@@ -1,16 +1,17 @@
 <script>
   import { goto } from '$app/navigation';
   import { sesion } from '#lib/stores/sesion.svelte.js';
+  import { esRolAdmin } from '#lib/utils/roles.js';
 
   let { children } = $props();
 
   $effect(() => {
     if (sesion.cargando) return;
-    if (sesion.perfil?.rol !== 'admin') goto('/login');
+    if (!esRolAdmin(sesion.perfil?.rol)) goto('/login');
   });
 </script>
 
-{#if sesion.perfil?.rol === 'admin'}
+{#if esRolAdmin(sesion.perfil?.rol)}
   {@render children()}
 {:else}
   <p class="estado">

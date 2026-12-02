@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { getLibros, getCategorias } from '#lib/api/libros.js';
   import { sesion } from '#lib/stores/sesion.svelte.js';
+  import { esRolAdmin } from '#lib/utils/roles.js';
   import LibroCard from '#lib/components/libros/LibroCard.svelte';
 
   let libros = $state(/** @type {any[]} */ ([]));
@@ -32,13 +33,6 @@
   function verDetalle(libro) {
     goto(`/catalogo/${libro.id}`);
   }
-
-  /** @param {any} libro */
-  function pedir(libro) {
-    goto(sesion.usuario ? `/catalogo/${libro.id}` : '/login');
-  }
-
-  
 </script>
 
 <svelte:head>
@@ -56,14 +50,17 @@
       </h1>
 
       <p class="bajada">
-        Explorá el catálogo, solicitá préstamos y consultá tus devoluciones. Los administradores
-        gestionan el stock, los préstamos y los vencimientos desde un panel dedicado.
+        Explorá el catálogo y consultá la disponibilidad de cada título. El personal de la
+        biblioteca registra los préstamos y las devoluciones desde un panel interno.
       </p>
 
       <div class="cta">
         <a class="btn btn-primario btn-grande" href="/catalogo">Explorar catálogo</a>
-        <a class="btn btn-secundario btn-grande" href={sesion.usuario ? '/mis-prestamos' : '/login'}>
-          {sesion.usuario ? 'Mis préstamos' : 'Ingresar'}
+        <a
+          class="btn btn-secundario btn-grande"
+          href={esRolAdmin(sesion.perfil?.rol) ? '/admin' : '/login'}
+        >
+          {esRolAdmin(sesion.perfil?.rol) ? 'Ir al panel' : 'Ingresar'}
         </a>
       </div>
     </div>
@@ -117,7 +114,7 @@
 
       <div class="grilla">
         {#each destacados as libro (libro.id)}
-          <LibroCard {libro} onVerDetalle={verDetalle} onPrestar={pedir} />
+          <LibroCard {libro} onVerDetalle={verDetalle} />
         {/each}
       </div>
     </div>
@@ -131,7 +128,7 @@
     <div class="cta-final">
       <div>
         <h2 class="titulo-seccion">¿Empezamos con una lectura?</h2>
-        <p>Explorá el catálogo y pedí tu primer préstamo en segundos.</p>
+        <p>Explorá el catálogo y consultá qué títulos están disponibles.</p>
       </div>
       <a class="btn btn-primario btn-grande" href="/catalogo">Ver catálogo completo</a>
     </div>
@@ -155,20 +152,6 @@
     .hero-interior {
       grid-template-columns: 1.1fr 0.9fr;
     }
-  }
-
-  .badge-demo {
-    display: inline-block;
-    margin-bottom: 1.25rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: var(--radio-pill);
-    background: var(--color-advertencia-suave);
-    border: 1px solid var(--color-advertencia-borde);
-    color: var(--color-advertencia-texto);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .hero h1 {
@@ -324,94 +307,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
     gap: 1.25rem;
-  }
-
-  /* ---------------- roles (sección verde) ---------------- */
-  .seccion-roles {
-    background: var(--verde-seccion);
-    padding: 4rem 0;
-  }
-
-  .eyebrow.claro {
-    color: var(--verde-enlace);
-  }
-
-  .titulo-roles {
-    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
-    color: #fff;
-    margin-bottom: 2rem;
-  }
-
-  .roles {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 760px) {
-    .roles {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .rol {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.75rem;
-    border: 1px solid var(--verde-seccion-borde);
-    border-radius: var(--radio-lg);
-    background: rgb(255 255 255 / 0.04);
-  }
-
-  .rol-icono {
-    font-size: 1.6rem;
-    line-height: 1;
-  }
-
-  .rol h3 {
-    font-size: 1.35rem;
-    color: #fff;
-  }
-
-  .rol p {
-    color: rgb(255 255 255 / 0.75);
-    font-size: 0.95rem;
-    line-height: 1.65;
-  }
-
-  .rol ul {
-    list-style: none;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  .rol li {
-    font-size: 0.9rem;
-    color: rgb(255 255 255 / 0.85);
-  }
-
-  .rol li span {
-    color: var(--verde-enlace);
-    font-weight: 700;
-    margin-right: 0.35rem;
-  }
-
-  .rol-enlace {
-    margin-top: auto;
-    padding-top: 0.75rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--verde-enlace);
-    text-decoration: none;
-  }
-
-  .rol-enlace:hover {
-    color: #fff;
-    text-decoration: underline;
   }
 
   /* ---------------- cta final ---------------- */
