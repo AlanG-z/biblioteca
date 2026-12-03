@@ -14,7 +14,9 @@
     ...(esRolAdmin(sesion.perfil?.rol) ? [
       { href: '/admin', texto: 'Administración' },
       { href: '/admin/libros', texto: 'Libros' },
-      { href: '/admin/prestamos', texto: 'Préstamos' }
+      { href: '/admin/prestamos', texto: 'Préstamos' },
+      { href: '/admin/clientes', texto: 'Clientes' },
+
     ] : [])
   ]);
 

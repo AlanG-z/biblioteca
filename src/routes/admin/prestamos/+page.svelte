@@ -305,7 +305,7 @@
 
 <style>
   .pagina {
-    max-width: 1150px;
+    max-width: 1300px;
     padding-top: 2.5rem;
   }
 
