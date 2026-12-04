@@ -254,7 +254,7 @@
       {/if}
     </p>
 
-    <div class="tabla-contenedor card" class:actualizando>
+    <div class="tabla-contenedor card tabla-cards" class:actualizando>
       <table>
         <thead>
           <tr>
@@ -275,17 +275,21 @@
               <td class="usuario">
                 <a href={`/admin/clientes/${prestamo.usuarioId}`}>{prestamo.usuarioNombre}</a>
               </td>
-              <td class="registrador">{prestamo.registradoPorNombre ?? '—'}</td>
-              <td class="libro">
+              <td class="registrador" data-label="Registrado por">
+                {prestamo.registradoPorNombre ?? '—'}
+              </td>
+              <td class="libro" data-label="Libro">
                 <span class="titulo">{prestamo.libro?.titulo ?? 'Libro eliminado'}</span>
                 <span class="autor">{prestamo.libro?.autor ?? '—'}</span>
               </td>
-              <td class="fecha">{formatearFecha(prestamo.fechaPrestamo)}</td>
-              <td class="fecha" class:vencida={prestamo.estado === 'atrasado'}>
+              <td class="fecha" data-label="Prestado">
+                {formatearFecha(prestamo.fechaPrestamo)}
+              </td>
+              <td class="fecha" class:vencida={prestamo.estado === 'atrasado'} data-label="Vence">
                 {formatearFecha(prestamo.fechaPrevista)}
               </td>
-              <td class="fecha">{formatearFecha(prestamo.fechaReal)}</td>
-              <td>
+              <td class="fecha" data-label="Devuelto">{formatearFecha(prestamo.fechaReal)}</td>
+              <td data-label="Interés">
                 {#if prestamo.interes > 0}
                   <span class="interes">
                     {formatearMonto(prestamo.interes)}
@@ -298,8 +302,8 @@
                   <span class="sin-dato">—</span>
                 {/if}
               </td>
-              <td class="total">{formatearMonto(prestamo.total)}</td>
-              <td class="acciones">
+              <td class="total" data-label="Total">{formatearMonto(prestamo.total)}</td>
+              <td class="acciones" data-label="Acciones">
                 {#if prestamo.fechaReal === null}
                   <div class="botones-fila">
                     <a

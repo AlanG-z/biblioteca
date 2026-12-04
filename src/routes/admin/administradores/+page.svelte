@@ -146,7 +146,7 @@
       </button>
     </div>
   {:else}
-    <div class="tabla-contenedor card">
+    <div class="tabla-contenedor card tabla-cards">
       <table>
         <thead>
           <tr>
@@ -160,15 +160,15 @@
           {#each visibles as admin (admin.id)}
             <tr>
               <td class="nombre">{admin.nombre}</td>
-              <td class="email">{admin.email ?? '—'}</td>
-              <td>
+              <td class="email" data-label="Email">{admin.email ?? '—'}</td>
+              <td data-label="Rol">
                 {#if admin.rol === 'superadmin'}
                   <span class="badge advertencia">Superadmin</span>
                 {:else}
                   <span class="badge exito">Administrador</span>
                 {/if}
               </td>
-              <td class="acciones">
+              <td class="acciones" data-label="Acciones">
                 {#if admin.rol === 'admin'}
                   <div class="botones-fila">
                     <a

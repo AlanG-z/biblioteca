@@ -176,7 +176,7 @@
       Total acumulado: {formatearMonto(totalInteres)}
     </p>
 
-    <div class="tabla-contenedor card" class:actualizando>
+    <div class="tabla-contenedor card tabla-cards" class:actualizando>
       <table>
         <thead>
           <tr>
@@ -194,18 +194,20 @@
           {#each visibles as prestamo (prestamo.id)}
             <tr>
               <td class="usuario">{prestamo.usuarioNombre}</td>
-              <td class="libro">
+              <td class="libro" data-label="Libro">
                 <span class="titulo">{prestamo.libro?.titulo ?? 'Libro eliminado'}</span>
                 <span class="autor">{prestamo.libro?.autor ?? '—'}</span>
               </td>
-              <td class="fecha">{formatearFecha(prestamo.fechaPrevista)}</td>
-              <td class="fecha">{formatearFecha(prestamo.fechaReal)}</td>
-              <td class="num">
+              <td class="fecha" data-label="Vence">
+                {formatearFecha(prestamo.fechaPrevista)}
+              </td>
+              <td class="fecha" data-label="Devuelto">{formatearFecha(prestamo.fechaReal)}</td>
+              <td class="num" data-label="Días de atraso">
                 {prestamo.diasAtraso} {prestamo.diasAtraso === 1 ? 'día' : 'días'}
               </td>
-              <td class="interes">{formatearMonto(prestamo.interes)}</td>
-              <td class="total">{formatearMonto(prestamo.total)}</td>
-              <td>
+              <td class="interes" data-label="Interés">{formatearMonto(prestamo.interes)}</td>
+              <td class="total" data-label="Total">{formatearMonto(prestamo.total)}</td>
+              <td data-label="Estado">
                 <EstadoBadge estado={prestamo.estado} />
               </td>
             </tr>

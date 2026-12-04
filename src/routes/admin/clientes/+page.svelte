@@ -157,7 +157,7 @@
       {/if}
     </p>
 
-    <div class="tabla-contenedor card">
+    <div class="tabla-contenedor card tabla-cards">
       <table>
         <thead>
           <tr>
@@ -176,20 +176,20 @@
               <td class="nombre">
                 <a href={`/admin/clientes/${cliente.id}`}>{cliente.nombre}</a>
               </td>
-              <td class="email">{cliente.email ?? '—'}</td>
-              <td class="num">{cliente.totalPrestamos}</td>
-              <td class="num">{cliente.activos}</td>
-              <td class="num">
+              <td class="email" data-label="Email">{cliente.email ?? '—'}</td>
+              <td class="num" data-label="Préstamos">{cliente.totalPrestamos}</td>
+              <td class="num" data-label="Activos">{cliente.activos}</td>
+              <td class="num" data-label="Atrasados">
                 {#if cliente.atrasados > 0}
                   <span class="badge error">{cliente.atrasados}</span>
                 {:else}
                   <span class="sin-dato">—</span>
                 {/if}
               </td>
-              <td class="monto">
+              <td class="monto" data-label="Interés pendiente">
                 {cliente.interesPendiente > 0 ? formatearMonto(cliente.interesPendiente) : '—'}
               </td>
-              <td class="acciones">
+              <td class="acciones" data-label="Acciones">
                 <a class="btn btn-secundario btn-chico" href={`/admin/clientes/${cliente.id}`}>
                   Ver dashboard
                 </a>

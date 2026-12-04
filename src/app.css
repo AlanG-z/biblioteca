@@ -625,6 +625,120 @@ select[aria-invalid='true']:focus {
   }
 }
 
+/* ============================================================
+   Tablas responsive: en móvil cada fila se convierte en tarjeta
+   ============================================================ */
+
+@media (max-width: 768px) {
+  .tabla-contenedor.tabla-cards {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .tabla-cards.tabla-cards table,
+  .tabla-cards.tabla-cards tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-cards.tabla-cards thead {
+    display: none;
+  }
+
+  .tabla-cards.tabla-cards tbody tr {
+    display: block;
+    margin-bottom: 0.85rem;
+    padding: 0.9rem 1rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-sm);
+  }
+
+  .tabla-cards.tabla-cards tbody tr:nth-child(even) {
+    background: var(--superficie);
+  }
+
+  .tabla-cards.tabla-cards tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .tabla-cards.tabla-cards td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--borde);
+    text-align: right;
+    white-space: normal;
+  }
+
+  .tabla-cards.tabla-cards td:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .tabla-cards.tabla-cards td:first-child {
+    display: block;
+    padding-top: 0;
+    text-align: left;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .tabla-cards.tabla-cards td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 50%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+    text-align: left;
+  }
+
+  .tabla-cards.tabla-cards td:first-child::before,
+  .tabla-cards.tabla-cards td[data-label='']::before {
+    display: none;
+  }
+
+  .tabla-cards.tabla-cards td.libro {
+    display: block;
+  }
+
+  .tabla-cards.tabla-cards td.libro::before {
+    float: left;
+  }
+
+  .tabla-cards.tabla-cards td.libro > .titulo,
+  .tabla-cards.tabla-cards td.libro > .autor {
+    display: block;
+  }
+
+  .tabla-cards.tabla-cards td.acciones {
+    display: block;
+    text-align: right;
+  }
+
+  .tabla-cards.tabla-cards td.acciones::before {
+    display: block;
+    margin-bottom: 0.5rem;
+    text-align: left;
+  }
+
+  .tabla-cards.tabla-cards td.acciones .botones-fila {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

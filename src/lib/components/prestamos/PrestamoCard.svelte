@@ -41,8 +41,8 @@
     {/if}
   </div>
 
-  <div class="cuerpo">
-    <div class="cabecera">
+  <div class="cuerpo"  >
+    <div class="cabecera" >
       <h3><a href={`/catalogo/${prestamo.libro.id}`}>{prestamo.libro.titulo}</a></h3>
       <EstadoBadge estado={prestamo.estado} {porVencer} />
     </div>
@@ -89,6 +89,7 @@
       </div>
     </div>
   </div>
+
 </article>
 
 <style>

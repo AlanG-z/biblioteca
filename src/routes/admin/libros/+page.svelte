@@ -130,7 +130,7 @@
       {/if}
     </p>
 
-    <div class="tabla-contenedor card" class:actualizando={cargando}>
+    <div class="tabla-contenedor card tabla-cards" class:actualizando={cargando}>
       <table>
         <thead>
           <tr>
@@ -152,13 +152,15 @@
                   📚
                 {/if}
               </td>
-              <td class="titulo">{libro.titulo}</td>
-              <td>{libro.autor}</td>
-              <td>
+              <td class="titulo" data-label="Título">{libro.titulo}</td>
+              <td data-label="Autor">{libro.autor}</td>
+              <td data-label="Categoría">
                 <span class="chip">{libro.categoria}</span>
               </td>
-              <td class="num">{libro.ejemplares} / {libro.ejemplaresTotal}</td>
-              <td class="acciones">
+              <td class="num" data-label="Disponibles / total">
+                {libro.ejemplares} / {libro.ejemplaresTotal}
+              </td>
+              <td class="acciones" data-label="Acciones">
                 <a
                   class="btn btn-secundario btn-chico"
                   href={`/admin/libros/${libro.id}/editar`}

@@ -172,7 +172,7 @@
       </button>
     </div>
   {:else}
-    <div class="tabla-contenedor card">
+    <div class="tabla-contenedor card tabla-cards">
       <table>
         <thead>
           <tr>
@@ -184,7 +184,7 @@
           {#each visibles as categoria (categoria.id)}
             <tr>
               <td class="nombre">{categoria.nombre}</td>
-              <td class="num">
+              <td class="num" data-label="Libros">
                 {#if categoria.libros > 0}
                   {categoria.libros}
                 {:else}

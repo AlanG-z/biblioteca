@@ -253,7 +253,7 @@
         {#if porAdmin.length === 0}
           <p class="vacio-mini">No hay administradores ni préstamos para mostrar.</p>
         {:else}
-          <div class="tabla-contenedor">
+          <div class="tabla-contenedor tabla-cards">
             <table>
               <thead>
                 <tr>
@@ -271,19 +271,19 @@
                 {#each porAdmin as fila (fila.id)}
                   <tr>
                     <td class="nombre">{fila.nombre}</td>
-                    <td><span class="rol">{fila.rol}</span></td>
-                    <td class="num">{fila.total}</td>
-                    <td class="num">{fila.activos}</td>
-                    <td class="num">
+                    <td data-label="Rol"><span class="rol">{fila.rol}</span></td>
+                    <td class="num" data-label="Préstamos">{fila.total}</td>
+                    <td class="num" data-label="Activos">{fila.activos}</td>
+                    <td class="num" data-label="Atrasados">
                       {#if fila.atrasados > 0}
                         <span class="badge error">{fila.atrasados}</span>
                       {:else}
                         <span class="sin-dato">—</span>
                       {/if}
                     </td>
-                    <td class="num">{fila.devueltos}</td>
-                    <td class="monto">{formatearMonto(fila.pendiente)}</td>
-                    <td class="monto">{formatearMonto(fila.cobrado)}</td>
+                    <td class="num" data-label="Devueltos">{fila.devueltos}</td>
+                    <td class="monto" data-label="Por cobrar">{formatearMonto(fila.pendiente)}</td>
+                    <td class="monto" data-label="Total devuelto">{formatearMonto(fila.cobrado)}</td>
                   </tr>
                 {/each}
               </tbody>
