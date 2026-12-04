@@ -8,6 +8,7 @@ import { PRECIO_PRESTAMO, calcularInteres } from '#lib/utils/costos.js';
  * @property {string} titulo
  * @property {string} autor
  * @property {string | null} portada
+ * @property {string | null} categoria
  */
 
 /**
@@ -33,7 +34,7 @@ import { PRECIO_PRESTAMO, calcularInteres } from '#lib/utils/costos.js';
 /** Columnas de la tabla; los nombres de usuario se resuelven con un mapa de perfiles. */
 const COLUMNAS =
   'id, usuario_id, registrado_por, fecha_prestamo, fecha_devolucion_prevista, ' +
-  'fecha_devolucion_real, estado, libros(id, titulo, autor, portada)';
+  'fecha_devolucion_real, estado, libros(id, titulo, autor, portada, categorias(nombre))';
 
 /**
  * Las relaciones 1 a 1 de PostgREST pueden venir como objeto, arreglo o null.
@@ -43,6 +44,24 @@ const COLUMNAS =
 function desanidar(valor) {
   if (Array.isArray(valor)) return valor[0] ?? null;
   return valor ?? null;
+}
+
+/**
+ * Aplana el libro y su categoría para que el préstamo tenga todo lo necesario.
+ * @param {any} valor
+ * @returns {LibroPrestamo | null}
+ */
+function normalizarLibro(valor) {
+  const libro = desanidar(valor);
+  if (!libro) return null;
+
+  return {
+    id: libro.id,
+    titulo: libro.titulo,
+    autor: libro.autor,
+    portada: libro.portada,
+    categoria: desanidar(libro.categorias)?.nombre ?? null
+  };
 }
 
 /**
@@ -66,7 +85,7 @@ async function getPerfilesMap() {
  * @returns {Prestamo}
  */
 function normalizarPrestamo(fila, perfiles) {
-  const libro = desanidar(fila.libros);
+  const libro = normalizarLibro(fila.libros);
   const usuario = perfiles.get(fila.usuario_id);
   const registrador = fila.registrado_por ? perfiles.get(fila.registrado_por) : null;
   const hoy = hoyISO();

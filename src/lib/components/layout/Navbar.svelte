@@ -95,6 +95,7 @@
 
     <div class="menu" class:abierto>
       <div class="enlaces">
+        <a href="/" class:activa={activa('/')} onclick={alNavegar}>Inicio</a>
         <a href="/catalogo" class:activa={activa('/catalogo')} onclick={alNavegar}>Catálogo</a>
 
         {#if esRolAdmin(sesion.perfil?.rol)}

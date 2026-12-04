@@ -18,10 +18,10 @@ Desarrollada con **SvelteKit 5** (runes) y **Supabase** (autenticación, base de
 - **Dashboard** con indicadores de títulos, stock, préstamos activos/atrasados e interés acumulado.
 - **ABM de libros**: alta con vista previa de portada, edición con validación (título, autor, ISBN de 10/13 dígitos, URL de portada, ejemplares ≥ prestados) y baja con confirmación.
 - Tabla con búsqueda, filtros, stock disponible/total y estados de carga.
-- **Clientes**: fichas de los lectores con sus préstamos activos, atrasos e interés pendiente. Cada cliente tiene su dashboard en `/admin/clientes/[id]`.
+- **Clientes**: fichas de los lectores con sus préstamos activos, atrasos e interés pendiente. Cada cliente tiene su dashboard en `/admin/clientes/[id]`, con su libro más pedido y su categoría más pedida.
 - **Préstamos (CRUD)**: alta eligiendo cliente y libro (plazo por defecto de 7 días), edición de fechas/cliente/libro y devolución. No se eliminan préstamos. Queda registrado qué admin cargó cada uno (`registrado_por`).
 - **Intereses**: reporte de los préstamos con atraso, el interés acumulado y el total de cada préstamo.
-- **Reportes** (sólo `superadmin`): actividad por administrador (préstamos, activos, atrasos, montos), últimos movimientos y exportación a CSV.
+- **Reportes** (sólo `superadmin`): actividad por administrador (préstamos, activos, atrasos, montos), libro y categoría más pedidos con su top 5, últimos movimientos y exportación a CSV.
 
 ### Transversal
 - Navbar *sticky* clara con logo, menú móvil, desplegable de **Administración** (Libros, Préstamos y Clientes; más Categorías, Administradores y Reportes para `superadmin`) y píldora verde en la sección activa.

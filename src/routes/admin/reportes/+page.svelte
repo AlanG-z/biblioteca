@@ -24,10 +24,42 @@
   let filtrados = $derived(
     prestamos.filter((prestamo) => {
       if (filtroAdmin !== 'todos' && prestamo.registradoPorId !== filtroAdmin) return false;
-      if (filtroMes && !prestamo.fechaPrestamo.startsWith(filtroMes)) return false;
+      if (filtroMes && prestamo.fechaPrestamo.slice(0, 7) !== filtroMes) return false;
       return true;
     })
   );
+
+  const NOMBRES_MES = [
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre'
+  ];
+
+  let mesesDisponibles = $derived.by(() => {
+    /** @type {Set<string>} */
+    const claves = new Set();
+    for (const prestamo of prestamos) claves.add(prestamo.fechaPrestamo.slice(0, 7));
+
+    return [...claves]
+      .sort((a, b) => b.localeCompare(a))
+      .map((clave) => {
+        const [anio, mes] = clave.split('-');
+        const nombre = NOMBRES_MES[Number(mes) - 1];
+        return {
+          valor: clave,
+          etiqueta: nombre ? `${nombre} ${anio}` : clave
+        };
+      });
+  });
 
   let activos = $derived(filtrados.filter((prestamo) => prestamo.fechaReal === null));
   let atrasados = $derived(filtrados.filter((prestamo) => prestamo.estado === 'atrasado'));
@@ -85,6 +117,51 @@
       .sort((a, b) => (b.fechaReal ?? '').localeCompare(a.fechaReal ?? ''))
       .slice(0, 8)
   );
+
+  let tendencias = $derived.by(() => {
+    /** @type {Map<number, { id: number, titulo: string, autor: string, categoria: string | null, total: number }>} */
+    const librosMap = new Map();
+    /** @type {Map<string, number>} */
+    const categoriasMap = new Map();
+
+    for (const prestamo of filtrados) {
+      const libro = prestamo.libro;
+
+      if (libro) {
+        const acumulado = librosMap.get(libro.id);
+        if (acumulado) {
+          acumulado.total += 1;
+        } else {
+          librosMap.set(libro.id, {
+            id: libro.id,
+            titulo: libro.titulo,
+            autor: libro.autor,
+            categoria: libro.categoria,
+            total: 1
+          });
+        }
+      }
+
+      const categoria = libro?.categoria ?? 'Sin categoría';
+      categoriasMap.set(categoria, (categoriasMap.get(categoria) ?? 0) + 1);
+    }
+
+    const topLibros = [...librosMap.values()]
+      .sort((a, b) => b.total - a.total || a.titulo.localeCompare(b.titulo))
+      .slice(0, 5);
+
+    const topCategorias = [...categoriasMap.entries()]
+      .map(([nombre, total]) => ({ nombre, total }))
+      .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre))
+      .slice(0, 5);
+
+    return {
+      libro: topLibros[0] ?? null,
+      categoria: topCategorias[0] ?? null,
+      topLibros,
+      topCategorias
+    };
+  });
 
   /** @param {number} total */
   function ancho(total) {
@@ -203,7 +280,12 @@
 
         <label class="campo">
           Mes de préstamo
-          <input type="month" bind:value={filtroMes} />
+          <select bind:value={filtroMes}>
+            <option value="">Todos los meses</option>
+            {#each mesesDisponibles as mes (mes.valor)}
+              <option value={mes.valor}>{mes.etiqueta}</option>
+            {/each}
+          </select>
         </label>
 
         <button type="button" class="btn btn-secundario" onclick={limpiarFiltros}>
@@ -243,6 +325,76 @@
           <span class="kpi-etiqueta">Interés acumulado</span>
         </div>
       </div>
+
+      <section class="card seccion">
+        <div class="seccion-cabecera">
+          <h2>Libros y categorías más pedidos</h2>
+          <span class="seccion-meta">{filtrados.length} préstamos en el período</span>
+        </div>
+
+        {#if filtrados.length === 0}
+          <p class="vacio-mini">No hay préstamos en el período.</p>
+        {:else}
+          <div class="destacados">
+            <article class="destacado">
+              <span class="destacado-icono" aria-hidden="true">📚</span>
+              <div class="destacado-cuerpo">
+                <span class="destacado-etiqueta">Libro más pedido</span>
+                <strong class="destacado-titulo">{tendencias.libro?.titulo ?? '—'}</strong>
+                <span class="destacado-detalle">
+                  {tendencias.libro?.autor ?? ''}
+                  {#if tendencias.libro?.categoria}· {tendencias.libro.categoria}{/if}
+                </span>
+              </div>
+              <span class="destacado-valor">
+                {tendencias.libro?.total ?? 0}
+                <small>{tendencias.libro?.total === 1 ? 'préstamo' : 'préstamos'}</small>
+              </span>
+            </article>
+
+            <article class="destacado">
+              <span class="destacado-icono" aria-hidden="true">🏷️</span>
+              <div class="destacado-cuerpo">
+                <span class="destacado-etiqueta">Categoría más pedida</span>
+                <strong class="destacado-titulo">{tendencias.categoria?.nombre ?? '—'}</strong>
+                <span class="destacado-detalle">La que más préstamos acumuló en el período</span>
+              </div>
+              <span class="destacado-valor">
+                {tendencias.categoria?.total ?? 0}
+                <small>{tendencias.categoria?.total === 1 ? 'préstamo' : 'préstamos'}</small>
+              </span>
+            </article>
+          </div>
+
+          <div class="grid-doble rankings">
+            <div class="ranking">
+              <h3>Top libros</h3>
+              <ol class="lista-ranking">
+                {#each tendencias.topLibros as libro, indice (libro.id)}
+                  <li>
+                    <span class="ranking-puesto">{indice + 1}</span>
+                    <span class="ranking-nombre" title={libro.titulo}>{libro.titulo}</span>
+                    <span class="ranking-valor">{libro.total}</span>
+                  </li>
+                {/each}
+              </ol>
+            </div>
+
+            <div class="ranking">
+              <h3>Top categorías</h3>
+              <ol class="lista-ranking">
+                {#each tendencias.topCategorias as categoria, indice (categoria.nombre)}
+                  <li>
+                    <span class="ranking-puesto">{indice + 1}</span>
+                    <span class="ranking-nombre" title={categoria.nombre}>{categoria.nombre}</span>
+                    <span class="ranking-valor">{categoria.total}</span>
+                  </li>
+                {/each}
+              </ol>
+            </div>
+          </div>
+        {/if}
+      </section>
 
       <section class="card seccion">
         <div class="seccion-cabecera">
@@ -481,6 +633,153 @@
   .seccion-meta {
     font-size: 0.8rem;
     color: var(--texto-tenue);
+  }
+
+  .destacados {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  @media (min-width: 720px) {
+    .destacados {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .destacado {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie-2);
+  }
+
+  .destacado-icono {
+    flex: none;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .destacado-cuerpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .destacado-etiqueta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+  }
+
+  .destacado-titulo {
+    overflow: hidden;
+    font-family: var(--fuente-titulos);
+    font-size: 1.05rem;
+    color: var(--color-titulos);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .destacado-detalle {
+    overflow: hidden;
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .destacado-valor {
+    flex: none;
+    font-family: var(--fuente-titulos);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--color-primario-texto);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .destacado-valor small {
+    display: block;
+    font-family: var(--fuente);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+  }
+
+  .rankings {
+    margin-top: 1rem;
+    gap: 1.25rem;
+  }
+
+  .ranking h3 {
+    margin-bottom: 0.4rem;
+    font-family: var(--fuente);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+  }
+
+  .lista-ranking {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lista-ranking li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--borde);
+    font-size: 0.875rem;
+  }
+
+  .lista-ranking li:last-child {
+    border-bottom: none;
+  }
+
+  .ranking-puesto {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--color-primario-suave);
+    color: var(--color-primario-texto);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .ranking-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--texto-cuerpo);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ranking-valor {
+    flex: none;
+    font-weight: 700;
+    color: var(--color-titulos);
+    font-variant-numeric: tabular-nums;
   }
 
   .tabla-contenedor {

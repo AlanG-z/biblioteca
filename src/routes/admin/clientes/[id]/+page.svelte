@@ -32,6 +32,47 @@
   let porCobrar = $derived(activos.reduce((suma, prestamo) => suma + prestamo.total, 0));
   let cobrado = $derived(devueltos.reduce((suma, prestamo) => suma + prestamo.total, 0));
 
+  let favoritos = $derived.by(() => {
+    /** @type {Map<number, { id: number, titulo: string, autor: string, categoria: string | null, total: number }>} */
+    const librosMap = new Map();
+    /** @type {Map<string, number>} */
+    const categoriasMap = new Map();
+
+    for (const prestamo of prestamos) {
+      const libro = prestamo.libro;
+
+      if (libro) {
+        const acumulado = librosMap.get(libro.id);
+        if (acumulado) {
+          acumulado.total += 1;
+        } else {
+          librosMap.set(libro.id, {
+            id: libro.id,
+            titulo: libro.titulo,
+            autor: libro.autor,
+            categoria: libro.categoria,
+            total: 1
+          });
+        }
+      }
+
+      const categoria = libro?.categoria ?? 'Sin categoría';
+      categoriasMap.set(categoria, (categoriasMap.get(categoria) ?? 0) + 1);
+    }
+
+    const libro =
+      [...librosMap.values()].sort(
+        (a, b) => b.total - a.total || a.titulo.localeCompare(b.titulo)
+      )[0] ?? null;
+
+    const categoria =
+      [...categoriasMap.entries()]
+        .map(([nombre, total]) => ({ nombre, total }))
+        .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre))[0] ?? null;
+
+    return { libro, categoria };
+  });
+
   let visibles = $derived(
     filtro === 'todos' ? prestamos : prestamos.filter((prestamo) => prestamo.estado === filtro)
   );
@@ -113,6 +154,39 @@
       </div>
     </div>
 
+    {#if prestamos.length > 0}
+      <div class="favoritos">
+        <article class="card favorito">
+          <span class="favorito-icono" aria-hidden="true">📚</span>
+          <div class="favorito-cuerpo">
+            <span class="favorito-etiqueta">Libro más pedido</span>
+            <strong class="favorito-titulo">{favoritos.libro?.titulo ?? '—'}</strong>
+            <span class="favorito-detalle">
+              {favoritos.libro?.autor ?? ''}
+              {#if favoritos.libro?.categoria}· {favoritos.libro.categoria}{/if}
+            </span>
+          </div>
+          <span class="favorito-valor">
+            {favoritos.libro?.total ?? 0}
+            <small>{favoritos.libro?.total === 1 ? 'vez' : 'veces'}</small>
+          </span>
+        </article>
+
+        <article class="card favorito">
+          <span class="favorito-icono" aria-hidden="true">🏷️</span>
+          <div class="favorito-cuerpo">
+            <span class="favorito-etiqueta">Categoría más pedida</span>
+            <strong class="favorito-titulo">{favoritos.categoria?.nombre ?? '—'}</strong>
+            <span class="favorito-detalle">La que más pidió este cliente</span>
+          </div>
+          <span class="favorito-valor">
+            {favoritos.categoria?.total ?? 0}
+            <small>{favoritos.categoria?.total === 1 ? 'préstamo' : 'préstamos'}</small>
+          </span>
+        </article>
+      </div>
+    {/if}
+
     {#if atrasados.length > 0}
       <p class="mensaje error" role="alert">
         {cliente.nombre} tiene {atrasados.length}
@@ -151,7 +225,7 @@
     {:else}
       <div class="lista">
         {#each visibles as prestamo (prestamo.id)}
-          <PrestamoCard {prestamo} vista="admin" />
+          <PrestamoCard {prestamo} vista="admin"/>
         {/each}
       </div>
     {/if}
@@ -258,6 +332,85 @@
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+  }
+
+  .favoritos {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (min-width: 720px) {
+    .favoritos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .favorito {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .favorito-icono {
+    flex: none;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .favorito-cuerpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .favorito-etiqueta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texto-tenue);
+  }
+
+  .favorito-titulo {
+    overflow: hidden;
+    font-family: var(--fuente-titulos);
+    font-size: 1.05rem;
+    color: var(--color-titulos);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .favorito-detalle {
+    overflow: hidden;
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .favorito-valor {
+    flex: none;
+    font-family: var(--fuente-titulos);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--color-primario-texto);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .favorito-valor small {
+    display: block;
+    font-family: var(--fuente);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--texto-tenue);
   }
