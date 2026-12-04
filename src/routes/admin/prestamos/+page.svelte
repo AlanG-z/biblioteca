@@ -18,6 +18,9 @@
   let busqueda = $state('');
   let filtro = $state('todos');
 
+  const POR_PAGINA = 10;
+  let pagina = $state(1);
+
   /** @type {{ valor: string, etiqueta: string }[]} */
   const filtros = [
     { valor: 'todos', etiqueta: 'Todos' },
@@ -39,6 +42,17 @@
         (prestamo.libro?.autor ?? '').toLowerCase().includes(texto)
       );
     });
+  });
+
+  let totalPaginas = $derived(Math.max(1, Math.ceil(visibles.length / POR_PAGINA)));
+
+  let visiblesPagina = $derived(
+    visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  );
+
+  // si cambian los filtros o se devuelve un préstamo, la página actual puede quedar fuera de rango
+  $effect(() => {
+    if (pagina > totalPaginas) pagina = totalPaginas;
   });
 
   let activos = $derived(prestamos.filter((p) => p.estado === 'activo').length);
@@ -128,6 +142,7 @@
   function limpiarFiltros() {
     busqueda = '';
     filtro = 'todos';
+    pagina = 1;
   }
 </script>
 
@@ -180,6 +195,7 @@
         placeholder="Buscar por usuario, título o autor..."
         aria-label="Buscar préstamos"
         bind:value={busqueda}
+        oninput={() => (pagina = 1)}
       />
     </div>
 
@@ -190,7 +206,10 @@
           role="tab"
           aria-selected={filtro === f.valor}
           class:activa={filtro === f.valor}
-          onclick={() => (filtro = f.valor)}
+          onclick={() => {
+            filtro = f.valor;
+            pagina = 1;
+          }}
         >
           {f.etiqueta}
           <span class="cuenta">{contar(f.valor)}</span>
@@ -225,7 +244,14 @@
     </div>
   {:else}
     <p class="conteo">
-      {visibles.length} {visibles.length === 1 ? 'préstamo' : 'préstamos'}
+      {#if visibles.length === 1}
+        1 préstamo
+      {:else}
+        Mostrando {(pagina - 1) * POR_PAGINA + 1} a {Math.min(
+          pagina * POR_PAGINA,
+          visibles.length
+        )} de {visibles.length} préstamos
+      {/if}
     </p>
 
     <div class="tabla-contenedor card" class:actualizando>
@@ -244,7 +270,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each visibles as prestamo (prestamo.id)}
+          {#each visiblesPagina as prestamo (prestamo.id)}
             <tr>
               <td class="usuario">
                 <a href={`/admin/clientes/${prestamo.usuarioId}`}>{prestamo.usuarioNombre}</a>
@@ -300,6 +326,30 @@
         </tbody>
       </table>
     </div>
+
+    {#if totalPaginas > 1}
+      <nav class="paginacion" aria-label="Paginación de préstamos">
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === 1}
+          onclick={() => (pagina -= 1)}
+        >
+          ← Anterior
+        </button>
+
+        <span class="pagina-info">Página {pagina} de {totalPaginas}</span>
+
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === totalPaginas}
+          onclick={() => (pagina += 1)}
+        >
+          Siguiente →
+        </button>
+      </nav>
+    {/if}
   {/if}
 </section>
 
@@ -496,6 +546,22 @@
   .tabla-contenedor {
     overflow-x: auto;
     transition: opacity var(--transicion);
+  }
+
+  .paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .pagina-info {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+    font-variant-numeric: tabular-nums;
   }
 
   .actualizando {

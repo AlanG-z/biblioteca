@@ -3,7 +3,8 @@
   import { page } from '$app/state';
   import { getClientes } from '#lib/api/perfiles.js';
   import { getLibros } from '#lib/api/libros.js';
-  import { crearPrestamo } from '#lib/api/prestamos.js';
+  import { getPrestamosDeUsuario, crearPrestamo } from '#lib/api/prestamos.js';
+  import { confirmar } from '#lib/stores/confirmacion.svelte.js';
   import PrestamoForm from '#lib/components/prestamos/PrestamoForm.svelte';
 
   /** @type {import('#lib/api/perfiles.js').Perfil[]} */
@@ -13,7 +14,7 @@
 
   let cargando = $state(true);
   let errorCarga = $state('');
-  /** @type {{ tipo: 'ok' | 'error', texto: string, enlaces?: { href: string, texto: string }[] } | null} */
+  /** @type {{ tipo: 'ok' | 'aviso' | 'error', texto: string, enlaces?: { href: string, texto: string }[] } | null} */
   let mensaje = $state(null);
 
   let claveForm = $state(0);
@@ -41,6 +42,53 @@
   /** @param {{ usuarioId: string, libroId: number, fechaPrestamo: string, fechaPrevista: string }} datos */
   async function guardar(datos) {
     mensaje = null;
+
+    // Verificar si el cliente ya tiene algún préstamo sin devolver.
+    /** @type {import('#lib/api/prestamos.js').Prestamo[]} */
+    let sinDevolver = [];
+
+    try {
+      const prestamosUsuario = await getPrestamosDeUsuario(datos.usuarioId);
+      sinDevolver = prestamosUsuario.filter((p) => p.fechaReal === null);
+    } catch (e) {
+      mensaje = {
+        tipo: 'error',
+        texto:
+          'No se pudo verificar si el cliente tiene préstamos pendientes. ' +
+          (e instanceof Error ? e.message : String(e))
+      };
+      return;
+    }
+
+    if (sinDevolver.length > 0) {
+      const nombre = clientes.find((c) => c.id === datos.usuarioId)?.nombre ?? 'este cliente';
+
+      const continuar = await confirmar({
+        titulo: 'El cliente tiene préstamos pendientes',
+        mensaje:
+          `${nombre} tiene ` +
+          (sinDevolver.length === 1
+            ? 'un préstamo sin devolver'
+            : `${sinDevolver.length} préstamos sin devolver`) +
+          '. Podés registrar el nuevo préstamo igual, o esperar a que devuelva antes de prestarle otro ejemplar.',
+        textoOk: 'Modificar fecha y prestar',
+        textoCancelar: 'No prestar hasta devolver',
+        peligro: true,
+        icono: '⚠'
+      });
+
+      if (!continuar) {
+        mensaje = {
+          tipo: 'aviso',
+          texto: `No se registró el préstamo. ${nombre} tiene que devolver ${
+            sinDevolver.length === 1 ? 'el préstamo pendiente' : 'los préstamos pendientes'
+          } antes de llevarse otro ejemplar.`,
+          enlaces: [{ href: '/admin/prestamos', texto: 'Ver préstamos' }]
+        };
+        return;
+      }
+    }
+
     const { error } = await crearPrestamo(datos);
 
     if (error) {

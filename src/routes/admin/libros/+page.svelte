@@ -10,6 +10,9 @@
   let soloDisponibles = $state(false);
   let recarga = $state(0);
 
+  const POR_PAGINA = 10;
+  let pagina = $state(1);
+
   let libros = $state([]);
   let categorias = $state([]);
   let cargando = $state(true);
@@ -17,6 +20,17 @@
   let mensaje = $state(null);
 
   let peticion = 0;
+
+  let totalPaginas = $derived(Math.max(1, Math.ceil(libros.length / POR_PAGINA)));
+
+  let librosPagina = $derived(
+    libros.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  );
+
+  // si cambian los filtros o se elimina un libro, la página actual puede quedar fuera de rango
+  $effect(() => {
+    if (pagina > totalPaginas) pagina = totalPaginas;
+  });
 
   onMount(async () => {
     try {
@@ -29,6 +43,7 @@
   $effect(() => {
     const filtros = { busqueda, categoriaId: categoriaId || null, soloDisponibles, recarga };
 
+    pagina = 1;
     cargando = true;
     error = '';
 
@@ -104,7 +119,16 @@
       <a class="btn btn-acento" href="/admin/libros/nuevo">Agregar un libro</a>
     </div>
   {:else}
-    <p class="conteo">{libros.length} {libros.length === 1 ? 'libro' : 'libros'}</p>
+    <p class="conteo">
+      {#if libros.length === 1}
+        1 libro
+      {:else}
+        Mostrando {(pagina - 1) * POR_PAGINA + 1} a {Math.min(
+          pagina * POR_PAGINA,
+          libros.length
+        )} de {libros.length} libros
+      {/if}
+    </p>
 
     <div class="tabla-contenedor card" class:actualizando={cargando}>
       <table>
@@ -119,7 +143,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each libros as libro (libro.id)}
+          {#each librosPagina as libro (libro.id)}
             <tr>
               <td class="miniatura">
                 {#if libro.portada}
@@ -155,6 +179,30 @@
         </tbody>
       </table>
     </div>
+
+    {#if totalPaginas > 1}
+      <nav class="paginacion" aria-label="Paginación de libros">
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === 1}
+          onclick={() => (pagina -= 1)}
+        >
+          ← Anterior
+        </button>
+
+        <span class="pagina-info">Página {pagina} de {totalPaginas}</span>
+
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === totalPaginas}
+          onclick={() => (pagina += 1)}
+        >
+          Siguiente →
+        </button>
+      </nav>
+    {/if}
   {/if}
 </section>
 
@@ -221,6 +269,22 @@
   .tabla-contenedor {
     overflow-x: auto;
     transition: opacity var(--transicion);
+  }
+
+  .paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .pagina-info {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+    font-variant-numeric: tabular-nums;
   }
 
   .actualizando {

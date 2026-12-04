@@ -91,9 +91,11 @@ Aplicá la migración en el **SQL Editor** de Supabase:
 
 ```text
 supabase/migrations/20261201_superadmin_y_prestamos.sql
+supabase/migrations/20261204_gestion_admins.sql
+supabase/migrations/20261205_categorias_superadmin.sql
 ```
 
-Pegala completa y ejecutala de una sola vez. Es idempotente: si ya habías corrido la parte que agrega el enum `superadmin`, se puede volver a ejecutar sin problema.
+Pegá cada archivo completo y ejecutalo una vez. Son idempotentes: se pueden volver a ejecutar sin problema.
 
 Después:
 
@@ -104,7 +106,7 @@ Después:
 update public.perfiles set rol = 'superadmin' where id = '<uuid-del-usuario>';
 ```
 
-A partir de ahí el superadmin puede crear fichas de clientes y registrar préstamos desde `/admin`. Los clientes **no** tienen cuenta: son filas de `perfiles` con rol `cliente`.
+A partir de ahí el superadmin puede crear fichas de clientes, registrar préstamos, **gestionar administradores** (crear, editar y eliminar) desde `/admin/administradores` y **crear categorías** desde `/admin/categorias`. Los clientes **no** tienen cuenta: son filas de `perfiles` con rol `cliente`.
 
 ---
 
@@ -158,6 +160,7 @@ src/
         ├── clientes/        # Listado, nuevo/, [id]/ (dashboard) y [id]/editar/
         ├── intereses/       # Interés acumulado por atraso
         ├── reportes/        # Actividad por admin y CSV (superadmin)
+        ├── categorias/      # Alta de categorías (superadmin)
         └── libros/          # Listado (ABM), nuevo/, [id]/editar/
 ```
 
@@ -186,6 +189,10 @@ La tabla `multas` del modelo anterior quedó obsoleta. La migración `supabase/m
 
 - `crear_cliente(nombre, email)` — crea una ficha en `perfiles` con rol `cliente` (sin cuenta de Auth).
 - `actualizar_cliente(id, nombre, email)` — edita una ficha de cliente.
+- `crear_admin(nombre, email, password)` — crea un administrador: usuario de Auth + identidad + perfil con rol `admin` (sólo superadmin).
+- `actualizar_admin(id, nombre, email, password)` — edita nombre, email y (opcionalmente) contraseña de un `admin` (sólo superadmin).
+- `eliminar_admin(id)` — elimina un `admin` y su cuenta de Auth (sólo superadmin; nunca toca a otros superadmins).
+- `crear_categoria(nombre)` — crea una categoría del catálogo (sólo superadmin).
 - `crear_prestamo(p_usuario_id, p_libro_id, p_fecha_prestamo, p_fecha_devolucion_prevista)` — valida rol, stock y fechas, descuenta stock, guarda `registrado_por` y crea el préstamo.
 - `editar_prestamo(...)` — ajusta cliente, libro y fechas de un préstamo sin devolver, recalculando el stock.
 - `devolver_prestamo(p_id)` — marca `fecha_devolucion_real`/`estado = 'devuelto'` y repone el stock.
@@ -193,7 +200,7 @@ La tabla `multas` del modelo anterior quedó obsoleta. La migración `supabase/m
 - `pedir_prestamo(...)` — **revocada**: el préstamo ya no lo pide el lector.
 - `marcar_atrasados()` — job batch heredado; el frontend deriva el atraso con `fechas.js`.
 
-Todas las RPC de escritura son `security definer` y validan `public.es_admin()`. La **RLS** limita libros y devoluciones a los administradores, permite a cualquier usuario ver sus propios préstamos y deja el catálogo en lectura pública. La migración `20261201_superadmin_y_prestamos.sql` aplica estos cambios.
+Todas las RPC de escritura son `security definer` y validan `public.es_admin()`; las de gestión de administradores y categorías validan además `public.es_superadmin()`. La **RLS** limita libros y devoluciones a los administradores, deja la escritura de categorías sólo al superadmin, permite a cualquier usuario ver sus propios préstamos y mantiene el catálogo en lectura pública. Las migraciones `20261201_superadmin_y_prestamos.sql`, `20261204_gestion_admins.sql` y `20261205_categorias_superadmin.sql` aplican estos cambios.
 
 ---
 

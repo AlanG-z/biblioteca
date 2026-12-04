@@ -13,6 +13,9 @@
   let error = $state('');
   let busqueda = $state('');
 
+  const POR_PAGINA = 10;
+  let pagina = $state(1);
+
   let filas = $derived.by(() => {
     const texto = busqueda.trim().toLowerCase();
 
@@ -42,6 +45,17 @@
 
   let conPrestamos = $derived(filas.filter((fila) => fila.activos > 0).length);
   let conAtrasos = $derived(filas.filter((fila) => fila.atrasados > 0).length);
+
+  let totalPaginas = $derived(Math.max(1, Math.ceil(filas.length / POR_PAGINA)));
+
+  let filasPagina = $derived(
+    filas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  );
+
+  // si cambia la búsqueda, la página actual puede quedar fuera de rango
+  $effect(() => {
+    if (pagina > totalPaginas) pagina = totalPaginas;
+  });
 
   async function cargar() {
     cargando = true;
@@ -101,6 +115,7 @@
         placeholder="Buscar por nombre o email..."
         aria-label="Buscar clientes"
         bind:value={busqueda}
+        oninput={() => (pagina = 1)}
       />
     </div>
   </div>
@@ -119,11 +134,29 @@
     <div class="estado-vacio">
       <span class="vacio-icono" aria-hidden="true">🔎</span>
       <p>No hay clientes que coincidan con la búsqueda.</p>
-      <button type="button" class="btn btn-secundario" onclick={() => (busqueda = '')}>
+      <button
+        type="button"
+        class="btn btn-secundario"
+        onclick={() => {
+          busqueda = '';
+          pagina = 1;
+        }}
+      >
         Limpiar búsqueda
       </button>
     </div>
   {:else}
+    <p class="conteo">
+      {#if filas.length === 1}
+        1 cliente
+      {:else}
+        Mostrando {(pagina - 1) * POR_PAGINA + 1} a {Math.min(
+          pagina * POR_PAGINA,
+          filas.length
+        )} de {filas.length} clientes
+      {/if}
+    </p>
+
     <div class="tabla-contenedor card">
       <table>
         <thead>
@@ -138,7 +171,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each filas as cliente (cliente.id)}
+          {#each filasPagina as cliente (cliente.id)}
             <tr>
               <td class="nombre">
                 <a href={`/admin/clientes/${cliente.id}`}>{cliente.nombre}</a>
@@ -166,6 +199,30 @@
         </tbody>
       </table>
     </div>
+
+    {#if totalPaginas > 1}
+      <nav class="paginacion" aria-label="Paginación de clientes">
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === 1}
+          onclick={() => (pagina -= 1)}
+        >
+          ← Anterior
+        </button>
+
+        <span class="pagina-info">Página {pagina} de {totalPaginas}</span>
+
+        <button
+          type="button"
+          class="btn btn-secundario btn-chico"
+          disabled={pagina === totalPaginas}
+          onclick={() => (pagina += 1)}
+        >
+          Siguiente →
+        </button>
+      </nav>
+    {/if}
   {/if}
 </section>
 
@@ -270,6 +327,29 @@
 
   .tabla-contenedor {
     overflow-x: auto;
+  }
+
+  .conteo {
+    margin: 0 0 0.6rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--texto-tenue);
+  }
+
+  .paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .pagina-info {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+    font-variant-numeric: tabular-nums;
   }
 
   table {

@@ -179,9 +179,10 @@
         </p>
       </div>
 
+      <!--
       <button type="button" class="btn btn-primario" onclick={exportar} disabled={cargando}>
         Descargar CSV
-      </button>
+      </button>-->
     </div>
 
     {#if error}

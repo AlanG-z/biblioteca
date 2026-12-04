@@ -129,13 +129,13 @@
   {/if}
 
   {#if cargando}
-    <p class="estado"><span class="spinner" aria-hidden="true"></span> Cargando el panel...</p>
+    <p class="estado"><span class="spinner" aria-hidden="true"></span> DescargarCargando el panel...</p>
   {:else}
     <div class="kpis" class:actualizando>
       <a class="card kpi" href="/admin/libros">
         <span class="kpi-icono" aria-hidden="true">📚</span>
         <span class="kpi-valor">{libros.length}</span>
-        <span class="kpi-etiqueta">Títulos</span>
+        <span class="kpi-etiqueta">Categorías</span>
         <span class="kpi-detalle">
           {ejemplaresDisponibles} de {ejemplaresTotales} ejemplares disponibles
         </span>
@@ -335,6 +335,20 @@
         </a>
 
         {#if esSuperadmin(sesion.perfil?.rol)}
+          <a class="card acceso" href="/admin/categorias">
+            <span class="icono" aria-hidden="true">🏷️</span>
+            <strong>Categorías</strong>
+            <small>Creá categorías nuevas para clasificar el catálogo</small>
+            <span class="flecha">→</span>
+          </a>
+
+          <a class="card acceso" href="/admin/administradores">
+            <span class="icono" aria-hidden="true">🛡️</span>
+            <strong>Administradores</strong>
+            <small>Creá, editá y eliminá cuentas de acceso al panel</small>
+            <span class="flecha">→</span>
+          </a>
+
           <a class="card acceso" href="/admin/reportes">
             <span class="icono" aria-hidden="true">📊</span>
             <strong>Reportes</strong>

@@ -51,6 +51,27 @@ export async function getCategorias() {
   return data;
 }
 
+/**
+ * Crea una categoría del catálogo. Sólo un superadmin puede hacerlo.
+ * @param {string} nombre
+ * @returns {Promise<{ categoria: any, error: string | null }>}
+ */
+export async function crearCategoria(nombre) {
+  const { data, error } = await supabase.rpc('crear_categoria', { p_nombre: nombre });
+
+  if (error) {
+    if (error.code === '23505') {
+      return { categoria: null, error: 'Ya existe una categoría con ese nombre.' };
+    }
+    if (error.code === '42501') {
+      return { categoria: null, error: 'Sólo un superadmin puede crear categorías.' };
+    }
+    return { categoria: null, error: error.message };
+  }
+
+  return { categoria: data, error: null };
+}
+
 /** Inserta un libro nuevo. Al crearlo, todos los ejemplares están disponibles. */
 export async function crearLibro({ titulo, autor, isbn, categoriaId, portada, ejemplares }) {
   const { data, error } = await supabase

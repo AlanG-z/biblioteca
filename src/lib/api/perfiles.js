@@ -107,3 +107,76 @@ export async function actualizarCliente(id, nombre, email) {
     error: error ? traducirError(error) : null
   };
 }
+
+/**
+ * Administradores y superadmins (para la gestión del superadmin).
+ * @returns {Promise<Perfil[]>}
+ */
+export async function getAdmins() {
+  const { data, error } = await supabase
+    .from('perfiles')
+    .select(COLUMNAS)
+    .in('rol', ['admin', 'superadmin'])
+    .order('nombre');
+
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * Crea un administrador: cuenta de Auth (email + contraseña) y perfil con rol admin.
+ * Sólo un superadmin puede ejecutarlo.
+ * @param {string} nombre
+ * @param {string} email
+ * @param {string} password
+ * @returns {Promise<{ perfil: Perfil | null, error: string | null }>}
+ */
+export async function crearAdmin(nombre, email, password) {
+  const { data, error } = await supabase.rpc('crear_admin', {
+    p_nombre: nombre,
+    p_email: email,
+    p_password: password
+  });
+
+  return {
+    perfil: data ?? null,
+    error: error ? traducirError(error) : null
+  };
+}
+
+/**
+ * Edita un administrador. La contraseña es opcional: si se omite, no cambia.
+ * Sólo un superadmin puede ejecutarlo.
+ * @param {string} id
+ * @param {string} nombre
+ * @param {string} email
+ * @param {string} [password]
+ * @returns {Promise<{ perfil: Perfil | null, error: string | null }>}
+ */
+export async function actualizarAdmin(id, nombre, email, password) {
+  /** @type {Record<string, unknown>} */
+  const argumentos = {
+    p_id: id,
+    p_nombre: nombre,
+    p_email: email
+  };
+
+  if (password) argumentos.p_password = password;
+
+  const { data, error } = await supabase.rpc('actualizar_admin', argumentos);
+
+  return {
+    perfil: data ?? null,
+    error: error ? traducirError(error) : null
+  };
+}
+
+/**
+ * Elimina un administrador y su cuenta de Auth. Sólo un superadmin puede ejecutarlo.
+ * @param {string} id
+ * @returns {Promise<{ error: string | null }>}
+ */
+export async function eliminarAdmin(id) {
+  const { error } = await supabase.rpc('eliminar_admin', { p_id: id });
+  return { error: error ? traducirError(error) : null };
+}

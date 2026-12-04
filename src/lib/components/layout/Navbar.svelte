@@ -4,12 +4,12 @@
   import { sesion } from '#lib/stores/sesion.svelte.js';
   import { tema, alternarTema } from '#lib/stores/tema.svelte.js';
   import { salir } from '#lib/api/auth.js';
-  import { esRolAdmin } from '#lib/utils/roles.js';
+  import { esRolAdmin, esSuperadmin } from '#lib/utils/roles.js';
 
   let abierto = $state(false);
 
   const rutas = $derived([
-    { href: '/', texto: 'Inicio' },
+  //  { href: '/', texto: 'Inicio' },
     { href: '/catalogo', texto: 'Catálogo' },
     ...(esRolAdmin(sesion.perfil?.rol) ? [
       { href: '/admin', texto: 'Administración' },
@@ -17,6 +17,11 @@
       { href: '/admin/prestamos', texto: 'Préstamos' },
       { href: '/admin/clientes', texto: 'Clientes' },
 
+    ] : []),
+    ...(esSuperadmin(sesion.perfil?.rol) ? [
+      { href: '/admin/categorias', texto: 'Categorías' },
+      { href: '/admin/administradores', texto: 'Administradores' },
+      { href: '/admin/reportes', texto: 'Reportes' }
     ] : [])
   ]);
 
