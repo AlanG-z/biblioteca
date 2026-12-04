@@ -428,6 +428,13 @@ select {
     background var(--transicion);
 }
 
+/* Los campos numéricos y de fecha se leen alineados a la derecha */
+input[type='number'],
+input[type='date'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 input::placeholder {
   color: var(--texto-tenue);
 }

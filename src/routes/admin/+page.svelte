@@ -131,43 +131,7 @@
   {#if cargando}
     <p class="estado"><span class="spinner" aria-hidden="true"></span> DescargarCargando el panel...</p>
   {:else}
-    <div class="kpis" class:actualizando>
-      <a class="card kpi" href="/admin/libros">
-        <span class="kpi-icono" aria-hidden="true">📚</span>
-        <span class="kpi-valor">{libros.length}</span>
-        <span class="kpi-etiqueta">Categorías</span>
-        <span class="kpi-detalle">
-          {ejemplaresDisponibles} de {ejemplaresTotales} ejemplares disponibles
-        </span>
-      </a>
-
-      <a class="card kpi exito" href="/admin/prestamos">
-        <span class="kpi-icono" aria-hidden="true">📋</span>
-        <span class="kpi-valor">{activos.length}</span>
-        <span class="kpi-etiqueta">Préstamos activos</span>
-        <span class="kpi-detalle">
-          {porVencer.length} {porVencer.length === 1 ? 'vence' : 'vencen'} en los próximos 3 días
-        </span>
-      </a>
-
-      <a class="card kpi error" href="/admin/prestamos">
-        <span class="kpi-icono" aria-hidden="true">⏰</span>
-        <span class="kpi-valor">{atrasados.length}</span>
-        <span class="kpi-etiqueta">Atrasados</span>
-        <span class="kpi-detalle">
-          {atrasados.length === 0 ? 'Todo al día' : 'Requieren devolución'}
-        </span>
-      </a>
-
-      <a class="card kpi advertencia" href="/admin/intereses">
-        <span class="kpi-icono" aria-hidden="true">🧾</span>
-        <span class="kpi-valor">{formatearMonto(totalInteres)}</span>
-        <span class="kpi-etiqueta">Interés acumulado</span>
-        <span class="kpi-detalle">
-          {pendientes.length} {pendientes.length === 1 ? 'préstamo atrasado' : 'préstamos atrasados'}
-        </span>
-      </a>
-    </div>
+    
 
     <div class="grid-doble" class:actualizando>
       <section class="seccion card">

@@ -24,8 +24,8 @@ Desarrollada con **SvelteKit 5** (runes) y **Supabase** (autenticación, base de
 - **Reportes** (sólo `superadmin`): actividad por administrador (préstamos, activos, atrasos, montos), últimos movimientos y exportación a CSV.
 
 ### Transversal
-- Navbar *sticky* clara con logo, menú móvil y píldora verde en la sección activa.
-- **Modo claro/oscuro** con botón 🌙/☀️ en la navbar: se aplica antes del primer pintado (sin flash), respeta la preferencia del sistema (`prefers-color-scheme`) y queda guardado en `localStorage`.
+- Navbar *sticky* clara con logo, menú móvil, desplegable de **Administración** (Libros, Préstamos y Clientes; más Categorías, Administradores y Reportes para `superadmin`) y píldora verde en la sección activa.
+- Menú de usuario con el nombre y el **modo claro/oscuro** 🌙/☀️ (suelto en la navbar cuando no hay sesión): se aplica antes del primer pintado (sin flash), respeta la preferencia del sistema (`prefers-color-scheme`) y queda guardado en `localStorage`.
 - Títulos *serif* (`Source Serif 4`) sobre fondo crema e interfaz en **Inter**.
 - Footer oscuro de 3 columnas con enlaces según el rol.
 - Accesibilidad: `aria-label`, `role`, `aria-invalid`, foco visible y `prefers-reduced-motion`.
